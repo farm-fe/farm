@@ -127,7 +127,7 @@ test('source archives and native target caches have disjoint ownership and stabl
 });
 
 test('Unit preserves its existing ci-test profile and source fetch retries do not wrap compiler failures', () => {
-  const unit = read('rust-test.yaml'), docs = read('farm-docs.yaml');
+  const unit = read('rust-test.yaml') + read('rust-test-platform.yaml'), docs = read('farm-docs.yaml');
   assert.match(unit, /cargo test --locked --profile ci-test --tests/);
   assert.match(unit, /cargo check --locked --color always --all --all-targets/);
   assert.doesNotMatch(unit, /Swatinem\/rust-cache|cargo test.*\|\|/);

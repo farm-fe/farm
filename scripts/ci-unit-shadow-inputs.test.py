@@ -201,7 +201,7 @@ class Contracts(unittest.TestCase):
             loader=SimpleNamespace(exec_module=lambda _:None)
             with tempfile.TemporaryDirectory() as tmp:
                 target=Path(tmp)/'report.json'
-                env={'CI_UNIT_RESOLVE_ORIGINAL_ATTEMPTS':'true','CI_IMPACT_SCOPE':'unit','CI_IMPACT_NEEDS':json.dumps({key:{'result':'success'} for key in ['impact-plan','cargo-check','cargo-test']})}
+                env={'CI_UNIT_RESOLVE_ORIGINAL_ATTEMPTS':'true','CI_IMPACT_SCOPE':'unit','CI_IMPACT_NEEDS':json.dumps({key:{'result':'success'} for key in ['impact-plan','cargo-check','cargo-test-linux','cargo-test-macos','cargo-test-windows']})}
                 with mock.patch.dict(os.environ,env), mock.patch.object(sys,'argv',['summary','--plan','unused','--output',str(target)]), mock.patch.object(summary.importlib.util,'spec_from_file_location',return_value=SimpleNamespace(loader=loader)), mock.patch.object(summary.importlib.util,'module_from_spec',return_value=resolver):
                     if fails:
                         with self.assertRaises(SystemExit):summary.main()
@@ -220,7 +220,7 @@ class Contracts(unittest.TestCase):
     def test_missing_plan_reports_unavailable_without_false_sha_mismatch(self):
         with tempfile.TemporaryDirectory() as tmp:
             output=Path(tmp)/'report.json'
-            env={**os.environ,'CI_IMPACT_SCOPE':'unit','CI_IMPACT_NEEDS':json.dumps({key:{'result':'success'} for key in ['impact-plan','cargo-check','cargo-test']})}
+            env={**os.environ,'CI_IMPACT_SCOPE':'unit','CI_IMPACT_NEEDS':json.dumps({key:{'result':'success'} for key in ['impact-plan','cargo-check','cargo-test-linux','cargo-test-macos','cargo-test-windows']})}
             env.pop('CI_UNIT_RESOLVE_ORIGINAL_ATTEMPTS',None)
             result=subprocess.run([sys.executable,'-B',str(Path(__file__).with_name('ci-impact-summary.py')),'--plan',str(Path(tmp)/'missing'),'--output',str(output)],env=env,capture_output=True,text=True)
             self.assertEqual(result.returncode,1)
