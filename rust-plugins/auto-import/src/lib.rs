@@ -278,3 +278,58 @@ mod recovery_tests {
     std::fs::remove_dir_all(dir).unwrap();
   }
 }
+
+#[cfg(test)]
+mod lifecycle_tests {
+  use super::*;
+  use farmfe_core::context::CompilationContext;
+  // Prepared supplemental crate test; not appended/compiled yet.
+  // Uses the existing recovery_tests scope imports and FarmfePluginAutoImport.
+  #[test]
+  fn repeated_build_start_rescans_and_preserves_dts_on_failure() {
+    let dir = std::env::temp_dir().join(format!(
+      "farm-auto-import-dts-lifecycle-{}",
+      std::process::id()
+    ));
+    std::fs::create_dir_all(&dir).unwrap();
+    let source = dir.join("exports.ts");
+    let dts = dir.join("generated.d.ts");
+    std::fs::write(&source, "export const alpha = 1;").unwrap();
+    let config = Config {
+      root: dir.to_string_lossy().into_owned(),
+      ..Default::default()
+    };
+    let plugin = FarmfePluginAutoImport::new(
+      &config,
+      r#"{"dirs":["exports\\.ts$"],"dts":"generated.d.ts"}"#.into(),
+    );
+    assert!(!dts.exists());
+    let context = Arc::new(CompilationContext::new(config, vec![]).unwrap());
+    plugin.build_start(&context).unwrap();
+    let first = std::fs::read_to_string(&dts).unwrap();
+    assert!(first.contains("alpha"));
+    std::fs::write(&dts, format!("{first}\n// sentinel")).unwrap();
+    plugin.build_start(&context).unwrap();
+    assert!(std::fs::read_to_string(&dts).unwrap().contains("sentinel"));
+    std::fs::write(&source, "export const beta = 2;").unwrap();
+    plugin.build_start(&context).unwrap();
+    let second = std::fs::read_to_string(&dts).unwrap();
+    assert!(second.contains("beta"));
+    assert!(!second.contains("sentinel"));
+    std::fs::write(&source, "export const beta =").unwrap();
+    assert!(plugin.build_start(&context).is_err());
+    assert_eq!(std::fs::read_to_string(&dts).unwrap(), second);
+    assert!(
+      plugin
+        .collect_imports
+        .lock()
+        .unwrap()
+        .iter()
+        .any(|item| item.name == "beta")
+    );
+    std::fs::write(&source, "export const beta = 2;").unwrap();
+    plugin.build_start(&context).unwrap();
+    assert_eq!(std::fs::read_to_string(&dts).unwrap(), second);
+    std::fs::remove_dir_all(dir).unwrap();
+  }
+}
