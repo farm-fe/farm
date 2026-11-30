@@ -538,7 +538,7 @@ class DocsManualEntry(unittest.TestCase):
         self.assertEqual(json.loads(self.output.read_text())['publicProof']['kind'], 'docs-public-retain-only-v1')
 
     def test_committed_producer_upload_gate_and_manual_reader_accept_same_pair(self):
-        # Run the producer's actual final shell gate, not a reimplementation.
+        # Run the producer's actual final shell gate, not a rewrite.
         workflow = (Path(__file__).resolve().parents[1] / '.github/workflows/docs-pair-bootstrap.yaml').read_text()
         step = workflow.split('      - name: Verify the upload contains only the two original archives and receipt\n', 1)[1]
         body = step.split('        run: |\n', 1)[1].split('      - name:', 1)[0]
