@@ -1,6 +1,7 @@
 # cspell:words retagged readback nonterminal
 """Offline temporary publication contracts; no real credentials or registry writes."""
 # cspell:words importlib npmjs USERCONFIG GLOBALCONFIG ENEEDAUTH
+import base64
 import copy
 import gzip
 import hashlib
@@ -19,6 +20,7 @@ from types import SimpleNamespace
 import unittest
 from unittest import mock
 import urllib.error
+import zipfile
 
 spec = importlib.util.spec_from_file_location('temporary_publication_tests', Path(__file__).with_name('temporary-new-packages.py'))
 module = importlib.util.module_from_spec(spec)
@@ -372,7 +374,249 @@ class ScopeContracts(unittest.TestCase):
         self.assertIn('artifact-ids: ' + str(module.CANDIDATE_ARTIFACT), workflow)
         self.assertIn('run-id: ' + str(module.PRODUCER_RUN), workflow)
         self.assertIn('merge-multiple: true', workflow)
-        self.assertNotIn('inputs.producer_', workflow)
+        self.assertIn('default: new-names', workflow)
+        self.assertEqual(workflow.count("if: inputs.publication == 'new-names'"), 2)
+        self.assertIn('Manual Docs pair 2.0.0', workflow)
+        self.assertNotIn('environment:', workflow)
+
+
+class DocsManualEntry(unittest.TestCase):
+    def setUp(self):
+        scratch = tempfile.TemporaryDirectory()
+        self.addCleanup(scratch.cleanup)
+        self.root = Path(scratch.name)
+        self.output = self.root / 'results.json'
+        self.theme, self.docs = module.docs.ORDER
+        self.source, self.tree = 'a' * 40, 'b' * 40
+        self.writes, self.trace, self.public = [], [], set()
+        self.uncertain, self.late_move, self.theme_drift, self.bad_lock = False, False, False, False
+        self.receipt = {'schemaVersion': 1, 'kind': 'docs-frozen-pair-v1', 'sourceSHA': self.source,
+                        'sourceTree': self.tree, 'packages': []}
+        self.body = {}
+        data = io.BytesIO()
+        with zipfile.ZipFile(data, 'w') as zipped:
+            for name in module.docs.ORDER:
+                deps = {'dependencies': {self.theme: '2.0.0'}} if name == self.docs else {
+                    'peerDependencies': {self.docs: '2.0.0'}}
+                body = self.body[name] = archive(name, version='2.0.0', **deps)
+                zipped.writestr(module.DOCS_TARS[name], body)
+                self.receipt['packages'].append({'name': name, 'version': '2.0.0', 'archiveBytes': len(body),
+                    'archiveSha256': hashlib.sha256(body).hexdigest(),
+                    'integrity': 'sha512-' + base64.b64encode(hashlib.sha512(body).digest()).decode()})
+            zipped.writestr('frozen-pair.json', json.dumps(self.receipt))
+        self.zipped = data.getvalue()
+        digest = hashlib.sha256(self.zipped).hexdigest()
+        self.history = {'total_count': 2, 'workflow_runs': [
+            {'id': 20, 'run_attempt': 1, 'head_sha': self.source, 'status': 'in_progress', 'display_title': module.DOCS_TITLE},
+            {'id': 12, 'display_title': 'Temporary manual new npm packages'}]}
+        step = {'name': 'Upload exact original Docs archives', 'status': 'completed', 'conclusion': 'success'}
+        self.job = {'name': 'Build and verify frozen Docs pair', 'status': 'completed', 'conclusion': 'success',
+                    'steps': [step], 'head_sha': self.source, 'run_id': 10}
+        repo = {'id': 507542208}
+        self.branch = {'name': 'main', 'protected': True, 'commit': {'sha': self.source}}
+        self.reader = SimpleNamespace(json=self.tags)
+        self.routes = {
+            '/branches/main': self.branch, '/git/commits/' + self.source: {'sha': self.source, 'tree': {'sha': self.tree}},
+            '/actions/runs/10/attempts/1': {'id': 10, 'run_attempt': 1, 'workflow_id': 428986974,
+                'path': module.DOCS_PRODUCER, 'event': 'workflow_dispatch', 'head_sha': self.source, 'head_branch': 'main',
+                'status': 'completed', 'conclusion': 'success', 'repository': repo, 'head_repository': repo},
+            '/actions/runs/10/attempts/1/jobs?per_page=100&page=1': {'jobs': [self.job]},
+            '/actions/artifacts/30': {'id': 30, 'name': f'farm-docs-pair-{self.source}-1',
+                'expired': False, 'size_in_bytes': len(self.zipped), 'digest': 'sha256:' + digest,
+                'workflow_run': {'id': 10, 'head_sha': self.source, 'head_branch': 'main',
+                                 'repository_id': 507542208, 'head_repository_id': 507542208}},
+            '/actions/workflows/temporary-new-packages.yaml/runs?branch=main&event=workflow_dispatch&per_page=100': self.history}
+        self.env = {'PUBLICATION': module.DOCS_MODE, 'CONFIRM_PUBLICATION': 'true',
+                    'NPM_BYPASS_2FA_TOKEN': 'synthetic', 'NPM_TOKEN': 'wrong', 'GH_TOKEN': 'synthetic-read',
+                    'GITHUB_ACTIONS': 'true', 'GITHUB_REPOSITORY': 'farm-fe/farm', 'GITHUB_REPOSITORY_ID': '507542208',
+                    'GITHUB_REF': 'refs/heads/main', 'GITHUB_REF_PROTECTED': 'true', 'GITHUB_EVENT_NAME': 'workflow_dispatch',
+                    'GITHUB_RUN_ATTEMPT': '1', 'RUNNER_ENVIRONMENT': 'github-hosted', 'GITHUB_JOB': 'publish-new',
+                    'GITHUB_WORKFLOW_REF': 'farm-fe/farm/' + module.WORKFLOW + '@refs/heads/main',
+                    'GITHUB_SHA': self.source, 'GITHUB_WORKFLOW_SHA': self.source, 'GITHUB_RUN_ID': '20',
+                    'DOCS_PRODUCER_RUN': '10', 'DOCS_ARTIFACT_ID': '30', 'DOCS_ARTIFACT_SHA256': digest}
+
+    def tags(self, url):
+        name = urllib.parse.unquote(url.removeprefix(module.REGISTRY + '/'))
+        tags = {'latest': '0.0.1'}
+        if name in self.public:
+            tags[module.DOCS_TAG] = '2.0.0' if self.theme_drift != 'after-midpoint' or name != self.theme else '1.0.0'
+        return {'name': name, 'dist-tags': tags}
+
+    def lookup(self, row, *, verify_archive=False):
+        name = row['name']
+        if name not in self.public:
+            return {'status': 'missing'}
+        metadata = {field: {} for field in module.docs.DEP_FIELDS}
+        if name == self.theme:
+            metadata['peerDependencies'][self.docs] = '2.0.0'
+        else:
+            metadata['dependencies'][self.theme] = '2.0.0'
+        exact = next(item for item in self.receipt['packages'] if item['name'] == name)
+        return {**{k: v for k, v in exact.items() if verify_archive or not k.startswith('archive')},
+                'status': 'published', 'metadata': metadata, 'tarballURL': self.url(name),
+                'evidenceKind': 'registry-archive' if verify_archive else 'registry-metadata'}
+
+    def url(self, name):
+        return module.REGISTRY + '/' + name + '/-/' + name.split('/')[1] + '-2.0.0.tgz'
+
+    def command(self, argv, **kwargs):
+        if argv[0] == 'git':
+            self.assertNotIn('GH_TOKEN', kwargs['env'])
+            return self.source + '\n' + self.tree + '\n'
+        self.assertNotIn('GH_TOKEN', kwargs['env'])
+        if '--input-type=module' in argv:
+            return SimpleNamespace(stdout=json.dumps({'node': '/test/node', 'cli': '/test/npm'}))
+        mode = argv[2]
+        self.trace.append(mode)
+        self.assertIn('--ignore-scripts', argv)
+        self.assertIn('--fetch-retries=0', argv)
+        if mode == 'publish':
+            self.assertEqual(kwargs['env']['NODE_AUTH_TOKEN'], 'synthetic')
+            self.assertEqual(argv[argv.index('--tag') + 1], module.DOCS_TAG)
+            body = Path(argv[3]).read_bytes()
+            name = next(name for name in self.body if self.body[name] == body)
+            self.assertEqual(json.loads(self.output.read_text())['packages'][len(self.writes)]['status'], 'upload-started')
+            self.writes.append(name)
+            self.public.add(name)
+            return SimpleNamespace(returncode=int(self.uncertain), stdout=b'', stderr=b'')
+        self.assertNotIn('NODE_AUTH_TOKEN', kwargs['env'])
+        self.assertNotIn('_authToken', Path(kwargs['env']['NPM_CONFIG_USERCONFIG']).read_text())
+        cwd = Path(kwargs['cwd'])
+        deps = json.loads((cwd / 'package.json').read_text())['dependencies']
+        self.assertEqual(deps[self.theme], '2.0.0')
+        if mode == 'install':
+            packages = {'': {'dependencies': deps}}
+            for row in self.receipt['packages']:
+                name = row['name']
+                location = self.url(name)
+                if deps[name].startswith('file:'):
+                    self.assertEqual(name, self.docs)
+                    self.assertEqual((cwd / deps[name][5:]).read_bytes(), self.body[name])
+                    location = deps[name]
+                if self.bad_lock and name == self.theme:
+                    location = 'https://outside.invalid/not-a-registry.tgz'
+                packages['node_modules/' + name] = {'version': '2.0.0', 'integrity': row['integrity'], 'resolved': location}
+            (cwd / 'package-lock.json').write_text(json.dumps({'lockfileVersion': 3, 'packages': packages}))
+        elif mode == 'ci':
+            for name in module.docs.ORDER:
+                directory = cwd / 'node_modules' / name
+                directory.mkdir(parents=True)
+                metadata = self.lookup({'name': name}, verify_archive=True).get('metadata') if name in self.public else {
+                    'dependencies': {self.theme: '2.0.0'}}
+                (directory / 'package.json').write_text(json.dumps({'name': name, 'version': '2.0.0', **metadata}))
+            if self.docs not in self.public and self.theme_drift is True:
+                self.theme_drift = 'after-midpoint'
+        return SimpleNamespace(returncode=0)
+
+    def execute(self):
+        def lookup(row, **options):
+            value = self.lookup(row, **options)
+            if self.late_move and row['name'] == self.theme and self.route_reads.count('/branches/main') == 1:
+                # Last registry guard, after initial public lookup.
+                self.late_move -= 1
+                if self.late_move == 0:
+                    self.branch['commit']['sha'] = 'c' * 40
+            return value
+        self.route_reads = []
+        def get(route):
+            self.route_reads.append(route)
+            return self.routes[route]
+        transport = SimpleNamespace(get=get, archive=lambda artifact: self.zipped)
+        registry = SimpleNamespace(reader=self.reader, lookup=lookup)
+        with mock.patch.dict(os.environ, self.env, clear=True), mock.patch.object(sys, 'argv',
+                ['temporary-new-packages.py', '--candidate', 'unused', '--output', str(self.output)]), \
+             mock.patch.object(module.entry.evidence.transport_module, 'GitHubReadOnly', return_value=transport), \
+             mock.patch.object(module.best.selector, 'Registry', return_value=registry), \
+             mock.patch.object(module.subprocess, 'run', side_effect=self.command), \
+             mock.patch.object(module.subprocess, 'check_output', side_effect=self.command):
+            return module.main()
+
+    def test_actual_entry_reuses_npm_and_exact_legacy_workflow_without_moving_latest(self):
+        self.assertEqual(self.execute(), 0)
+        self.assertEqual(self.writes, [self.theme, self.docs])
+        self.assertEqual(self.trace, ['publish', 'install', 'ci', 'publish', 'install', 'ci'])
+        self.assertEqual(json.loads(self.output.read_text())['publicProof']['kind'], 'docs-public-retain-only-v1')
+
+    def test_committed_producer_upload_gate_and_manual_reader_accept_same_pair(self):
+        # Run the producer's actual final shell gate, not a reimplementation.
+        workflow = (Path(__file__).resolve().parents[1] / '.github/workflows/docs-pair-bootstrap.yaml').read_text()
+        step = workflow.split('      - name: Verify the upload contains only the two original archives and receipt\n', 1)[1]
+        body = step.split('        run: |\n', 1)[1].split('      - name:', 1)[0]
+        script = '\n'.join(line[10:] if line.startswith(' ' * 10) else line for line in body.splitlines())
+        pack_dir = self.root / 'producer-pack'
+        pack_dir.mkdir()
+        with zipfile.ZipFile(io.BytesIO(self.zipped)) as original:
+            original.extractall(pack_dir)
+        env = {**os.environ, 'PACK_DIR': str(pack_dir), 'SOURCE_SHA': self.source, 'SOURCE_TREE': self.tree}
+        run = lambda: subprocess.run(['bash', '-e', '-c', script], env=env, capture_output=True)
+        result = run()
+        self.assertEqual(result.returncode, 0, result.stderr.decode())
+        self.assertEqual(self.execute(), 0)
+        self.assertEqual(self.writes, list(module.docs.ORDER))
+        (pack_dir / module.DOCS_TARS[self.theme]).write_bytes(b'wrong archive')
+        self.assertNotEqual(run().returncode, 0)
+
+    def test_tampered_pair_is_rejected_even_with_valid_outer_zip_digest(self):
+        data = io.BytesIO()
+        with zipfile.ZipFile(data, 'w') as changed:
+            for name, body in self.body.items():
+                changed.writestr(module.DOCS_TARS[name], body + b'\x00' if name == self.theme else body)
+            changed.writestr('frozen-pair.json', json.dumps(self.receipt))
+        self.zipped = data.getvalue()
+        digest = hashlib.sha256(self.zipped).hexdigest()
+        self.env['DOCS_ARTIFACT_SHA256'] = digest
+        self.routes['/actions/artifacts/30'].update(digest='sha256:' + digest, size_in_bytes=len(self.zipped))
+        self.assertEqual(self.execute(), 1)
+        self.assertEqual(self.writes, [])
+
+    def test_docs_preflight_failure_preserves_report_without_registry_or_npm(self):
+        for token, confirmed in (('', 'true'), ('synthetic', 'false')):
+            with self.subTest(token_present=bool(token), confirmed=confirmed):
+                self.output.unlink(missing_ok=True)
+                self.env.update(NPM_BYPASS_2FA_TOKEN=token, CONFIRM_PUBLICATION=confirmed)
+                self.assertEqual(self.execute(), 1)
+                self.assertEqual(self.route_reads, [])
+                self.assertEqual(self.trace, [])
+                self.assertEqual(self.writes, [])
+                receipt = json.loads(self.output.read_text())
+                self.assertEqual(receipt['kind'], 'temporary-docs-pair-publication')
+                self.assertFalse(receipt['complete'])
+                self.assertFalse(receipt['success'])
+                self.assertEqual([row['name'] for row in receipt['packages']], list(module.docs.ORDER))
+                self.assertTrue(all(row['version'] == '2.0.0' and row['status'] == 'not-attempted'
+                                    and not row['uploadAttempted'] for row in receipt['packages']))
+                self.assertNotIn('synthetic', self.output.read_text())
+
+    def test_ambiguous_theme_upload_never_retries_or_advances(self):
+        self.uncertain = True
+        self.assertEqual(self.execute(), 1)
+        self.assertEqual(self.writes, [self.theme])
+        self.assertTrue(json.loads(self.output.read_text())['packages'][0]['registryBytesVerified'])
+
+    def test_existing_pair_wrong_artifact_second_dispatch_and_stale_main_deny(self):
+        self.public.add(self.theme)
+        self.assertEqual(self.execute(), 1)
+        self.public.clear()
+        self.env['DOCS_ARTIFACT_SHA256'] = 'e' * 64
+        self.assertEqual(self.execute(), 1)
+        self.env['DOCS_ARTIFACT_SHA256'] = hashlib.sha256(self.zipped).hexdigest()
+        self.history['workflow_runs'][1]['display_title'] = module.DOCS_TITLE
+        self.assertEqual(self.execute(), 1)
+        self.history['workflow_runs'][1]['display_title'] = 'Temporary manual new npm packages'
+        self.late_move = 2
+        self.assertEqual(self.execute(), 1)
+        self.assertEqual(self.writes, [])
+
+    def test_changed_theme_tag_or_untrusted_lock_never_submits_docs(self):
+        self.theme_drift = True
+        self.assertEqual(self.execute(), 1)
+        self.assertEqual(self.writes, [self.theme])
+        self.theme_drift = False
+        self.bad_lock = True
+        self.public.clear()
+        self.writes.clear()
+        self.assertEqual(self.execute(), 1)
+        self.assertEqual(self.writes, [self.theme])
 
 
 class ProducerProofContracts(unittest.TestCase):

@@ -1,9 +1,27 @@
 name: Temporary manual new npm packages
+run-name: ${{ inputs.publication == 'docs-2.0.0' && 'Manual Docs pair 2.0.0' || 'Temporary manual new npm packages' }}
 on:
   workflow_dispatch:
     inputs:
+      publication:
+        description: Choose the existing new-name bootstrap or the original Docs 2.0.0 pair
+        type: choice
+        required: true
+        default: new-names
+        options:
+          - new-names
+          - docs-2.0.0
+      producer_run:
+        description: Successful first run of the Docs pair producer (Docs mode only)
+        type: string
+      artifact_id:
+        description: Immutable original Docs artifact ID (Docs mode only)
+        type: string
+      artifact_sha256:
+        description: Exact original Docs ZIP SHA-256 (Docs mode only)
+        type: string
       confirm_publication:
-        description: Publish only package names absent from npm
+        description: Confirm publication for the selected fixed scope
         required: true
         default: false
         type: boolean
@@ -32,6 +50,7 @@ jobs:
         with:
           python-version: '3.13'
       - name: Initialize per-package result report
+        if: inputs.publication == 'new-names'
         shell: python
         run: |
           import importlib.util, json
@@ -43,6 +62,7 @@ jobs:
               'packages': [{'name': name, 'version': '0.0.1', 'status': 'not-attempted', 'uploadAttempted': False}
                            for name in sorted(module.ALLOWLIST)]})
       - uses: actions/download-artifact@v4
+        if: inputs.publication == 'new-names'
         timeout-minutes: 20
         with:
           github-token: ${{ github.token }}
@@ -50,12 +70,16 @@ jobs:
           artifact-ids: 13834104358
           merge-multiple: true
           path: release-candidate
-      - name: Verify original signed producer and publish absent names
+      - name: Verify the original producer and publish the selected fixed scope
         timeout-minutes: 75
         env:
           GH_TOKEN: ${{ github.token }}
           NPM_BYPASS_2FA_TOKEN: ${{ secrets.NPM_BYPASS_2FA_TOKEN }}
           CONFIRM_PUBLICATION: ${{ inputs.confirm_publication }}
+          PUBLICATION: ${{ inputs.publication }}
+          DOCS_PRODUCER_RUN: ${{ inputs.producer_run }}
+          DOCS_ARTIFACT_ID: ${{ inputs.artifact_id }}
+          DOCS_ARTIFACT_SHA256: ${{ inputs.artifact_sha256 }}
         run: python -B scripts/temporary-new-packages.py --candidate release-candidate --output publication-results/results.json
       - name: Preserve per-package outcomes
         if: always()
