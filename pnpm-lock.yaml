@@ -53,8 +53,8 @@ importers:
         specifier: workspace:*
         version: link:packages/core
       '@gglint/cli':
-        specifier: 0.5.1
-        version: 0.5.1
+        specifier: ^0.6.0
+        version: 0.6.0
       '@types/node':
         specifier: ^18.19.67
         version: 18.19.67
@@ -7941,38 +7941,38 @@ packages:
   '@gar/promisify@1.1.3':
     resolution: {integrity: sha512-k2Ty1JcVojjJFwrg/ThKi2ujJ7XNLYaFGNB/bWT9wGR+oSMJHMa5w+CUq6p/pVrKeNNgA7pCqEcjSnHVoqJQFw==}
 
-  '@gglint/cli-darwin-arm64@0.5.1':
-    resolution: {integrity: sha512-t4hQ2OX4z56l0JiP5h2PLmrH6SvAt9LssEldrNsk2VyY4tqvShFuRRia5rmIgg6Wtdx+GakbRVZnSievx7WNUQ==}
+  '@gglint/cli-darwin-arm64@0.6.0':
+    resolution: {integrity: sha512-uITiGlkta5yogcAgoJk5idsHbyVKNQ9hy8C4qk/an4UaXy2HE2nh+ExWAonTkai9q74ljcU/sqELPJc9hkI8ow==}
     cpu: [arm64]
     os: [darwin]
 
-  '@gglint/cli-darwin-x64@0.5.1':
-    resolution: {integrity: sha512-KAHt+V6qM3hV6fEx+amp9E1LHxQ5gaLZbSSpDVkensUobS8lzaOwfgsgQqX8CPxXyC7jfehhh5no0vK+qyPelw==}
+  '@gglint/cli-darwin-x64@0.6.0':
+    resolution: {integrity: sha512-FIYL1j7E+6qw5k3u9s/Cmu4mTjva3kb2t2EZe9ZJ4DqRrxblsl5sYhzXHvIySHAAR7FaivqQ61AEj1rPFZvBkg==}
     cpu: [x64]
     os: [darwin]
 
-  '@gglint/cli-linux-arm64@0.5.1':
-    resolution: {integrity: sha512-FO3D0K7Hz1s1XhR+w4rcefQYCktE/ZjXUO0ddwxY/SWQToO9ZzoLpUWNrJwkNybo1xszzx+YWIkV51jENoTWlw==}
+  '@gglint/cli-linux-arm64@0.6.0':
+    resolution: {integrity: sha512-ZGlWvHM2hIBm4ICkRT0aWJqqE92DNZL4u8LbJ/AR+1QvI5WH/F/lhb2fMDI5kSLC5NA1kQz/5a6hIaeguY29pw==}
     cpu: [arm64]
     os: [linux]
 
-  '@gglint/cli-linux-x64@0.5.1':
-    resolution: {integrity: sha512-8hzAOwMWnFOMKIZe9D+Yuosz7k2afb3HOkb6SDIeeZ40RzhW27V2zJLaWJvqv76jnkbP5ji6LRJam+7ubPHAKw==}
+  '@gglint/cli-linux-x64@0.6.0':
+    resolution: {integrity: sha512-y1yo1xeSOPLinkIrV6HLxAZFBfu8Zo+z2dSE97doIXwePrBdcN/966ycwBE06lzmM2wc3k8e9snHf2uEY6NoNA==}
     cpu: [x64]
     os: [linux]
 
-  '@gglint/cli-win32-arm64@0.5.1':
-    resolution: {integrity: sha512-xIjfLZgwzm8ku8u7wyqSc06PP410/Rhnzoq0mUKILFmvaNHO5yrkludil1zmPO/eTTOusrlCyw1518doeJcMQg==}
+  '@gglint/cli-win32-arm64@0.6.0':
+    resolution: {integrity: sha512-9Zq2qMyInYwZXrhB3nnF/PStip/XVk99E/StiQ08wsl8M9B33ImW8khl7ok0FZtaX05dmeqKUfo/f263JGExfQ==}
     cpu: [arm64]
     os: [win32]
 
-  '@gglint/cli-win32-x64@0.5.1':
-    resolution: {integrity: sha512-Joc/T3u2sYKwlH+/GkxT612weY0xQ6Phb9ab+LnJRvxsi8DW+PAoIKxR6M0Tf/vMNQ1WzZr817X34XBysS4zQQ==}
+  '@gglint/cli-win32-x64@0.6.0':
+    resolution: {integrity: sha512-tbRXOjEh1PRxQyj9su3tIn5xsgFHHyfoDBhikfHUv7gouUtgl6OOTgaD6zi8RjVR1quAx6+5/uL9pOdf60t7Fw==}
     cpu: [x64]
     os: [win32]
 
-  '@gglint/cli@0.5.1':
-    resolution: {integrity: sha512-JrVABnLir4neHO1c6monGmi4+Nk8PfZQ/D5+QTeDVOh6k3HrTlS3bJedM3iAlS2nnfiyo+5nrYl/eE+fMiKsCQ==}
+  '@gglint/cli@0.6.0':
+    resolution: {integrity: sha512-+4xYJS2x/R44Li/hVUQx5mlSV00vTTlPv6/drjf0lHGBH7miZcQvQKkT3FZRag3pqgBrNelfTQY+wBlcQLAzhQ==}
     engines: {node: '>=14'}
     hasBin: true
 
@@ -26781,32 +26781,32 @@ snapshots:
 
   '@gar/promisify@1.1.3': {}
 
-  '@gglint/cli-darwin-arm64@0.5.1':
+  '@gglint/cli-darwin-arm64@0.6.0':
     optional: true
 
-  '@gglint/cli-darwin-x64@0.5.1':
+  '@gglint/cli-darwin-x64@0.6.0':
     optional: true
 
-  '@gglint/cli-linux-arm64@0.5.1':
+  '@gglint/cli-linux-arm64@0.6.0':
     optional: true
 
-  '@gglint/cli-linux-x64@0.5.1':
+  '@gglint/cli-linux-x64@0.6.0':
     optional: true
 
-  '@gglint/cli-win32-arm64@0.5.1':
+  '@gglint/cli-win32-arm64@0.6.0':
     optional: true
 
-  '@gglint/cli-win32-x64@0.5.1':
+  '@gglint/cli-win32-x64@0.6.0':
     optional: true
 
-  '@gglint/cli@0.5.1':
+  '@gglint/cli@0.6.0':
     optionalDependencies:
-      '@gglint/cli-darwin-arm64': 0.5.1
-      '@gglint/cli-darwin-x64': 0.5.1
-      '@gglint/cli-linux-arm64': 0.5.1
-      '@gglint/cli-linux-x64': 0.5.1
-      '@gglint/cli-win32-arm64': 0.5.1
-      '@gglint/cli-win32-x64': 0.5.1
+      '@gglint/cli-darwin-arm64': 0.6.0
+      '@gglint/cli-darwin-x64': 0.6.0
+      '@gglint/cli-linux-arm64': 0.6.0
+      '@gglint/cli-linux-x64': 0.6.0
+      '@gglint/cli-win32-arm64': 0.6.0
+      '@gglint/cli-win32-x64': 0.6.0
 
   '@guolao/vue-monaco-editor@1.5.1(@vue/composition-api@1.7.2(vue@3.4.35(typescript@5.6.3)))(monaco-editor@0.53.0)(vue@3.4.35(typescript@5.6.3))':
     dependencies:
