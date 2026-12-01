@@ -1,21 +1,24 @@
-"""Temporary, manually dispatched publication of wholly new npm package names.
+"""Temporary manual publication of fixed new npm names or the frozen Docs pair.
 
-Consumes the independently signed original archives; never repacks, changes tags on
-existing packages, or creates a GitHub release. Delete after the bootstrap.
+Consumes original archives, never repacks, moves latest, or creates a GitHub release.
 """
-# cspell:words npmjs USERCONFIG GLOBALCONFIG readback
+# cspell:words npmjs USERCONFIG GLOBALCONFIG readback NOSYSTEM
 import argparse
+import base64
 import hashlib
 import importlib.util
+import io
 import json
 import os
 from pathlib import Path
 import re
+import stat
 import subprocess
 import tempfile
 import time
 import urllib.error
 import urllib.parse
+import zipfile
 
 
 def load(name, filename):
@@ -42,6 +45,13 @@ ALLOWLIST = ({'@farmfe/docs', '@farmfe/docs-theme-default'}
                 for suffix in [''] + ['-' + platform for platform in PLATFORMS]}
              | {'@farmfe/plugin-vue-jsx' + suffix for suffix in [''] + ['-' + platform for platform in VUE_PLATFORMS]})
 assert len(ALLOWLIST) == 48
+docs = load('manual_docs_registry_proof', 'docs-pair-registry-proof.py')
+DOCS_MODE = 'docs-2.0.0'
+DOCS_TITLE = 'Manual Docs pair 2.0.0'
+DOCS_PRODUCER = '.github/workflows/docs-pair-bootstrap.yaml'
+DOCS_TAG = 'farm-docs-bootstrap'
+DOCS_TARS = {name: name.replace('@', '').replace('/', '-') + '-2.0.0.tgz' for name in docs.ORDER}
+REGISTRY = 'https://registry.npmjs.org'
 
 
 class OriginalProducerVerifier(entry.ReleaseVerifier):
@@ -135,17 +145,23 @@ class NewPackageWriter:
                 return False
             raise ValueError('Registry package lookup failed') from None
 
-    def publish(self, row, body):
+    def publish(self, row, body, *, docs_pair=False, before_submit=lambda: None):
         check(hashlib.sha256(body).hexdigest() == row['archiveSha256'], 'Archive bytes differ')
         metadata = publisher.npm_tarball.validate(row, body)
         check(not metadata.get('publishConfig', {}).get('provenance'), 'Archive requires provenance')
+        tag, options = 'farm-release-0.0.1', []
+        if docs_pair:
+            check(row['name'] in docs.ORDER and row['version'] == docs.VERSION
+                  and 'tag' not in metadata.get('publishConfig', {}), 'Exact staged Docs package required')
+            tag, options = DOCS_TAG, ['--fetch-retries=0']
         with tempfile.TemporaryDirectory(prefix='sealed-', dir=self.scratch.name) as folder:
             archive = Path(folder) / 'package.tgz'
             with archive.open('xb') as stream:
                 os.chmod(archive, 0o600); stream.write(body)
+            before_submit()
             try:
                 result = subprocess.run([self.node, self.cli, 'publish', str(archive), '--ignore-scripts',
-                                         '--access', 'public', '--tag', 'farm-release-0.0.1', '--provenance=false', '--registry=https://registry.npmjs.org'],
+                                         '--access', 'public', '--tag', tag, '--provenance=false', '--registry=' + REGISTRY, *options],
                                         env={**self.env, 'NODE_AUTH_TOKEN': self.token}, cwd=self.scratch.name,
                                         capture_output=True, timeout=120)
             except subprocess.TimeoutExpired as error:
@@ -153,6 +169,59 @@ class NewPackageWriter:
             if result.returncode:
                 raise publisher.npm_failure('publish', row, code=result.returncode,
                                             stdout=result.stdout, stderr=result.stderr)
+
+    def install_docs(self, rows, archives, *, midpoint):
+        # Keep the existing selected npm executable and isolated config/cache.
+        dependencies = {**{name: docs.VERSION for name in docs.ORDER}, 'react': '18.2.0', 'react-dom': '18.2.0'}
+        with tempfile.TemporaryDirectory(prefix='consumer-', dir=self.scratch.name) as folder:
+            root = Path(folder)
+            config = root / 'public.npmrc'
+            config.write_text('registry=' + REGISTRY + '/\n')
+            if midpoint:
+                (root / DOCS_TARS[docs.DOCS]).write_bytes(archives[docs.DOCS])
+                dependencies[docs.DOCS] = 'file:' + DOCS_TARS[docs.DOCS]
+            (root / 'package.json').write_text(json.dumps({'name': 'farm-docs-public-consumer',
+                'version': '0.0.0', 'private': True, 'dependencies': dependencies}))
+            def npm(*args):
+                subprocess.run([self.node, self.cli, *args, '--ignore-scripts', '--no-audit', '--no-fund',
+                                '--fetch-retries=0', '--registry=' + REGISTRY],
+                               cwd=root, env={**self.env, 'NPM_CONFIG_USERCONFIG': str(config)},
+                               capture_output=True, check=True, timeout=360)
+            npm('install', '--package-lock-only')
+            lock_file = root / 'package-lock.json'
+            body = lock_file.read_bytes()
+            lock = json.loads(body)
+            packages = lock['packages']
+            check(lock['lockfileVersion'] == 3 and packages['']['dependencies'] == dependencies, 'Exact clean lock required')
+            installed = []
+            for path, row in packages.items():
+                if not path:
+                    continue
+                resolved = row.get('resolved', '')
+                local = midpoint and path == 'node_modules/' + docs.DOCS
+                if local:
+                    check(resolved == dependencies[docs.DOCS], 'Original Docs peer was substituted')
+                else:
+                    best.selector.safe_tarball_url(resolved)
+                check(docs.integrity(row.get('integrity')) and not row.get('link'), 'Unpinned public dependency')
+                for name in docs.ORDER:
+                    check(not path.endswith('node_modules/' + name) or path == 'node_modules/' + name,
+                          'Nested Docs package rejected')
+            npm('ci')
+            check(lock_file.read_bytes() == body, 'Clean npm install altered the lock')
+            for name in docs.ORDER:
+                path = 'node_modules/' + name
+                item = packages[path]
+                check(item.get('version') == docs.VERSION and item.get('integrity') == rows[name]['integrity']
+                      and (midpoint and name == docs.DOCS or docs.registry_url(name, item.get('resolved'))),
+                      'Clean install resolved a different Docs archive')
+                package = root / path
+                metadata = json.loads((package / 'package.json').read_text())
+                check(not package.is_symlink() and metadata.get('name') == name and metadata.get('version') == docs.VERSION,
+                      'Clean install did not contain the exact package')
+                docs.metadata_for(name, {field: metadata.get(field, {}) for field in docs.DEP_FIELDS})
+                installed.append({**rows[name], 'resolved': item['resolved']})
+        return installed
 
     def verify(self, row):
         # Existing OIDC writer's read-only lookup verifies exact registry bytes.
@@ -219,6 +288,190 @@ def publish_new_packages(manifest, directory, writer, save):
     return report
 
 
+def verify_docs_source(environment, git, get):
+    source = environment.get('GITHUB_SHA')
+    check(docs.identity(source, 40) and environment.get('GITHUB_WORKFLOW_SHA') == source
+          and environment.get('GITHUB_WORKFLOW_REF') == 'farm-fe/farm/' + WORKFLOW + '@refs/heads/main'
+          and all(environment.get(key) == value for key, value in {
+              'GITHUB_ACTIONS': 'true', 'GITHUB_REPOSITORY': 'farm-fe/farm', 'GITHUB_REPOSITORY_ID': '507542208',
+              'GITHUB_REF': 'refs/heads/main', 'GITHUB_REF_PROTECTED': 'true', 'GITHUB_EVENT_NAME': 'workflow_dispatch',
+              'GITHUB_RUN_ATTEMPT': '1', 'RUNNER_ENVIRONMENT': 'github-hosted', 'GITHUB_JOB': 'publish-new'}.items()),
+          'Docs publication requires a first dispatch on protected main')
+    commit, tree = git()
+    check(commit == source and docs.identity(tree, 40), 'Exact local writer source differs')
+    observed = get('/git/commits/' + source)
+    check(observed.get('sha') == source and observed.get('tree', {}).get('sha') == tree, 'Exact main tree differs')
+    return source, tree
+
+
+def positive_input(environment, key):
+    value = environment.get(key, '')
+    check(re.fullmatch(r'[1-9][0-9]{0,17}', value), 'Invalid exact Actions identifier')
+    return int(value)
+
+
+def first_docs_run(get, current, source):
+    history = get('/actions/workflows/temporary-new-packages.yaml/runs?branch=main&event=workflow_dispatch&per_page=100')
+    runs = history['workflow_runs']
+    check(type(history['total_count']) is int and history['total_count'] == len(runs) <= 100, 'Incomplete manual run history')
+    pair = [run for run in runs if run.get('display_title') == DOCS_TITLE]
+    check(len(pair) == 1 and all(pair[0].get(key) == value for key, value in {
+        'id': current, 'run_attempt': 1, 'head_sha': source, 'status': 'in_progress'}.items()),
+          'Previous or ambiguous Docs submission; reconcile read-only')
+    branch = get('/branches/main')
+    check(branch['name'] == 'main' and branch['protected'] is True and branch['commit']['sha'] == source,
+          'Protected main changed; do not submit')
+
+
+def read_docs_candidate(transport, producer, artifact_id, digest, source, tree):
+    run = transport.get(f'/actions/runs/{producer}/attempts/1')
+    check(all(run.get(key) == value for key, value in {
+        'id': producer, 'run_attempt': 1, 'workflow_id': 428986974, 'path': DOCS_PRODUCER,
+        'event': 'workflow_dispatch', 'head_sha': source, 'head_branch': 'main',
+        'status': 'completed', 'conclusion': 'success'}.items())
+        and run['repository']['id'] == run['head_repository']['id'] == 507542208, 'Exact Docs producer differs')
+    jobs = entry.execution.jobs_for(transport, run)
+    job = entry.evidence.successful_job(jobs, 'Build and verify frozen Docs pair')
+    upload = [step for step in job['steps'] if step['name'] == 'Upload exact original Docs archives']
+    check(job['run_id'] == producer and job['head_sha'] == source and job.get('run_attempt', 1) == 1 and len(upload) == 1
+          and upload[0]['status'] == 'completed' and upload[0]['conclusion'] == 'success',
+          'Original Docs artifact upload did not succeed')
+    artifact = transport.get(f'/actions/artifacts/{artifact_id}')
+    origin = artifact['workflow_run']
+    check(artifact['id'] == artifact_id and artifact['name'] == f'farm-docs-pair-{source}-1'
+          and artifact['digest'] == 'sha256:' + digest and artifact['expired'] is False
+          and origin['id'] == producer and origin['head_sha'] == source and origin['head_branch'] == 'main'
+          and origin['repository_id'] == origin['head_repository_id'] == 507542208,
+          'Docs artifact metadata differs')
+    check(0 < artifact['size_in_bytes'] < 65 * 1024**2, 'Docs artifact size exceeds bound')
+    body = transport.archive(artifact_id)
+    check(len(body) == artifact['size_in_bytes'] and hashlib.sha256(body).hexdigest() == digest, 'Docs ZIP bytes differ')
+    with zipfile.ZipFile(io.BytesIO(body)) as zipped:
+        items = zipped.infolist()
+        check(len(items) == 3 and {item.filename for item in items} == {'frozen-pair.json', *DOCS_TARS.values()}
+              and all(not item.is_dir() and stat.S_IFMT(item.external_attr >> 16) in (0, stat.S_IFREG)
+                      and 0 < item.file_size < (32768 if item.filename == 'frozen-pair.json' else 32 * 1024**2)
+                      for item in items), 'Docs artifact must contain only the exact original pair and receipt')
+        frozen = json.loads(zipped.read('frozen-pair.json'), object_pairs_hook=publisher.npm_tarball.unique_object)
+        rows = docs.package_rows(frozen, kind='docs-frozen-pair-v1', source_sha=source, source_tree=tree)
+        archives = {name: zipped.read(DOCS_TARS[name]) for name in docs.ORDER}
+    for name, body in archives.items():
+        row = rows[name]
+        check(len(body) == row['archiveBytes'] and hashlib.sha256(body).hexdigest() == row['archiveSha256']
+              and row['integrity'] == 'sha512-' + base64.b64encode(hashlib.sha512(body).digest()).decode(),
+              'Docs archive bytes differ from the frozen receipt')
+        metadata = publisher.npm_tarball.validate({'kind': 'npm', **row}, body)
+        check(not (set(metadata.get('publishConfig', {})) & {'tag', 'provenance'}), 'Docs archive overrides staging policy')
+        docs.metadata_for(name, {field: metadata.get(field, {}) for field in docs.DEP_FIELDS})
+    return frozen, rows, archives
+
+
+def docs_pair_report():
+    return {'kind': 'temporary-docs-pair-publication', 'complete': False, 'success': False, 'packages': [
+        {'name': name, 'version': docs.VERSION, 'status': 'not-attempted', 'uploadAttempted': False}
+        for name in docs.ORDER]}
+
+
+def publish_docs_pair(environment, output, token, *, git=None, transport=None, registry=None,
+                      make_writer=NewPackageWriter, clock=time.monotonic, sleep=time.sleep):
+    names = docs.ORDER
+    report = docs_pair_report()
+    def save():
+        best.write_report(output, report)
+
+    save()
+    if git is None:
+        def git():
+            return subprocess.check_output(['git', 'rev-parse', 'HEAD', 'HEAD^{tree}'], text=True, timeout=10,
+                env={'PATH': os.defpath, 'GIT_CONFIG_NOSYSTEM': '1', 'GIT_CONFIG_GLOBAL': '/dev/null',
+                     'GIT_TERMINAL_PROMPT': '0'}).splitlines()
+    transport = transport or entry.evidence.transport_module.GitHubReadOnly(
+        'farm-fe/farm', environment.get('GH_TOKEN', ''), environment=environment, allow_archive=True)
+    source, tree = verify_docs_source(environment, git, transport.get)
+    current, producer, artifact_id = (positive_input(environment, key) for key in
+        ('GITHUB_RUN_ID', 'DOCS_PRODUCER_RUN', 'DOCS_ARTIFACT_ID'))
+    digest = environment.get('DOCS_ARTIFACT_SHA256')
+    check(producer != current and docs.identity(digest, 64), 'Independently reviewed producer and digest required')
+    first_docs_run(transport.get, current, source)
+    frozen, rows, archives = read_docs_candidate(transport, producer, artifact_id, digest, source, tree)
+    report.update(sourceSHA=source, sourceTree=tree, producerRun=producer, artifactId=artifact_id, artifactSHA256=digest)
+    save()
+    registry = registry or best.selector.Registry()
+
+    def tags(name):
+        data = registry.reader.json(REGISTRY + '/' + urllib.parse.quote(name, safe=''))
+        values = data['dist-tags']
+        check(data['name'] == name and isinstance(values, dict) and isinstance(values.get('latest'), str)
+              and all(isinstance(value, str) for value in values.values()), 'Public package tag state differs')
+        return values
+
+    def exact(name):
+        row = rows[name]
+        public = registry.lookup({'kind': 'npm', **row}, verify_archive=True)
+        if public['status'] == 'missing':
+            return False
+        check(public['status'] == 'published' and docs.registry_url(name, public.get('tarballURL'))
+              and all(public.get(key) == value for key, value in row.items()), 'Public Docs bytes differ from frozen original')
+        docs.metadata_for(name, public['metadata'])
+        return True
+
+    previous = {name: tags(name) for name in names}
+    staged = {name: {**previous[name], DOCS_TAG: docs.VERSION} for name in names}
+    for name in names:
+        check(not exact(name) and DOCS_TAG not in previous[name], 'Existing version or stage tag; reconcile read-only')
+
+    writer = make_writer(token, output.parent)
+    try:
+        for name, result in zip(names, report['packages']):
+            if name == docs.DOCS:
+                writer.install_docs(rows, archives, midpoint=True)
+            def before_submit():
+                check(not exact(name) and tags(name) == previous[name], 'Registry changed before submit')
+                if name == docs.DOCS:
+                    check(exact(docs.THEME) and tags(docs.THEME) == staged[docs.THEME], 'Theme changed after midpoint install')
+                first_docs_run(transport.get, current, source)
+                result.update(status='upload-started', uploadAttempted=True)
+                save()
+            try:
+                writer.publish({'kind': 'npm', **rows[name]}, archives[name], docs_pair=True, before_submit=before_submit)
+            except Exception:
+                if not result['uploadAttempted']:
+                    raise
+                # A possible upload is never repeated, nor may it advance the pair.
+                result.update(status='upload-outcome-unconfirmed')
+                save()
+                try:
+                    result['registryBytesVerified'] = exact(name)
+                finally:
+                    save()
+                raise ValueError('Possible upload; reconcile read-only') from None
+            deadline = clock() + 1200
+            while clock() < deadline:
+                try:
+                    if exact(name):
+                        observed = tags(name)
+                        check(observed in (previous[name], staged[name]), 'Public tags changed; stop')
+                        if observed == staged[name]:
+                            break
+                except urllib.error.HTTPError as error:
+                    if error.code not in (408, 429, 500, 502, 503, 504):
+                        raise
+                sleep(min(10, max(0, deadline - clock())))
+            else:
+                raise ValueError('Public visibility unresolved; do not retry')
+            result.update(status='staged', registryBytesVerified=True)
+            save()
+        installed = {**frozen, 'kind': 'docs-public-install-v1', 'packages': writer.install_docs(rows, archives, midpoint=False)}
+        report['publicProof'] = docs.verify_pair(frozen, installed, expected_source_sha=source,
+                                                 expected_source_tree=tree, lookup=registry.lookup)
+        check(all(tags(name) == staged[name] for name in names), 'Final staging or stable tags differ')
+        report.update(complete=True, success=True)
+        save()
+        return report
+    finally:
+        writer.close()
+
+
 def main():
     token = os.environ.pop('NPM_BYPASS_2FA_TOKEN', None)
     parser = argparse.ArgumentParser(); parser.add_argument('--candidate', required=True); parser.add_argument('--output', required=True)
@@ -226,10 +479,18 @@ def main():
     initial = {'kind': 'temporary-new-package-publication', 'complete': False, 'success': False,
                'packages': [{'name': name, 'version': '0.0.1', 'status': 'not-attempted',
                              'uploadAttempted': False} for name in sorted(ALLOWLIST)]}
-    best.write_report(output, initial)
+    mode = os.environ.get('PUBLICATION', 'new-names')
+    if mode == 'new-names':
+        best.write_report(output, initial)
+    elif mode == DOCS_MODE:
+        best.write_report(output, docs_pair_report())
     try:
         check(os.environ.get('CONFIRM_PUBLICATION') == 'true', 'Explicit workflow confirmation required')
         check(isinstance(token, str) and token, 'Bypass token missing')
+        if mode == DOCS_MODE:
+            with best.Deadline(seconds=65 * 60).guard():
+                return 0 if publish_docs_pair(os.environ, output, token)['success'] else 1
+        check(mode == 'new-names', 'Unknown fixed publication scope')
         manifest = verify_candidate(directory, os.environ)
         writer = NewPackageWriter(token, directory / 'archives')
         token = None
