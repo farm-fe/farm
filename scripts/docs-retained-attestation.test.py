@@ -114,5 +114,70 @@ class SignerPolicy(unittest.TestCase):
                 self.verify(cli=verify)
 
 
+class SigningRequest(unittest.TestCase):
+    def setUp(self):
+        request_spec = importlib.util.spec_from_file_location(
+            "retention_request", Path(__file__).with_name("docs-retained-signing-request.py"))
+        self.request = importlib.util.module_from_spec(request_spec)
+        request_spec.loader.exec_module(self.request)
+        self.review = json.loads(Path("docs/releases/v2-docs-retained-review.json").read_bytes())
+        self.original = self.review["frozen"]
+        self.public = self.review["observedPublicInstall"]
+        self.workflow = ".github/workflows/docs-retained-proof.yaml"
+        self.commit = "1" * 40
+        self.expected = {
+            "repositoryId": policy.REPOSITORY_ID, "signerWorkflow": self.workflow, "callerWorkflow": self.workflow,
+            "signerSHA": self.commit, "originalSourceSHA": self.original["sourceSHA"],
+            "originalSourceTree": self.original["sourceTree"], "runId": 99, "attempt": 1,
+            "frozenArtifact": self.review["producerArtifact"],
+            "originalArchives": {
+                row["name"]: {key: row[key] for key in policy.ARCHIVE_FIELDS}
+                for row in self.original["packages"]
+            },
+        }
+
+    def test_exact_verified_subject_and_stable_predicate(self):
+        subject, predicate = self.request.prepare_signing_request(expected=self.expected,
+            read_producer=lambda artifact, **source: self.original, read_public=lambda original: self.public)
+        self.assertEqual(json.loads(subject), self.public)
+        self.assertEqual(json.loads(predicate), {"schemaVersion": 1, "kind": policy.KIND,
+                                                "frozenArtifact": self.review["producerArtifact"]})
+
+    def test_unrelated_producer_or_missing_corrupt_or_extra_public_package_refused(self):
+        calls = []
+        with self.assertRaisesRegex(ValueError, "Authenticated producer"):
+            self.request.prepare_signing_request(expected=self.expected,
+                read_producer=lambda artifact, **source: {**self.original, "sourceTree": "f" * 40},
+                read_public=lambda original: calls.append(original))
+        self.assertEqual(calls, [])
+        for kind in ("missing", "different", "outside", "extra"):
+            fresh = copy.deepcopy(self.public)
+            rows = fresh["packages"]
+            if kind == "missing":
+                rows.pop()
+            elif kind == "different":
+                rows[0]["archiveSha256"] = "f" * 64
+            elif kind == "outside":
+                rows[0]["resolved"] = "https://example.com/not-public.tgz"
+            else:
+                rows.append(copy.deepcopy(rows[0]))
+            with self.subTest(kind=kind), self.assertRaises(ValueError):
+                self.request.prepare_signing_request(expected=self.expected,
+                    read_producer=lambda artifact, **source: self.original, read_public=lambda original: fresh)
+
+    def test_noncanonical_branch_event_workflow_commit_and_attempt_refused(self):
+        env = {"GITHUB_ACTIONS": "true", "GITHUB_EVENT_NAME": "push", "GITHUB_REPOSITORY": policy.REPOSITORY,
+               "GITHUB_REPOSITORY_ID": str(policy.REPOSITORY_ID), "GITHUB_REF": policy.REF,
+               "GITHUB_REF_PROTECTED": "true", "GITHUB_RUN_ATTEMPT": "1", "GITHUB_SHA": self.commit,
+               "GITHUB_WORKFLOW_SHA": self.commit, "GITHUB_WORKFLOW_REF": policy.REPOSITORY + "/" + self.workflow + "@" + policy.REF,
+               "RUNNER_ENVIRONMENT": "github-hosted"}
+        self.assertEqual(self.request.require_main_push(env, self.commit), self.workflow)
+        for key, wrong in (("GITHUB_EVENT_NAME", "pull_request"), ("GITHUB_REF_PROTECTED", "false"),
+                           ("GITHUB_WORKFLOW_SHA", "2" * 40), ("GITHUB_RUN_ATTEMPT", "2"),
+                           ("GITHUB_WORKFLOW_REF", "other"), ("RUNNER_ENVIRONMENT", "self-hosted")):
+            with self.subTest(key=key), self.assertRaisesRegex(ValueError, "protected main push"):
+                self.request.require_main_push({**env, key: wrong}, self.commit)
+
+
 if __name__ == "__main__":
     unittest.main()

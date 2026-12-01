@@ -1,8 +1,8 @@
 # Docs 2.0.0 retained attestation
 
-This is an offline policy evaluator with fixtures. Nothing invokes it in a
-live deployment. It adds no workflow, registry writer, signer, credential
-access, GitHub permission or change to the default release path.
+The policy evaluator checks the exact signed receipt and original evidence.
+The scoped protected-main workflow creates a retention bundle from independent
+readback. It cannot publish packages, change tags or authorize release work.
 
 ## Retained provenance, not publication authorization
 
@@ -17,9 +17,8 @@ the approved protected main workflow, caller, signer SHA and run. These
 inputs cannot be inferred from the untrusted receipt. The policy grants no
 authority to publish or promote. No signer needs an npm credential.
 
-Any actual workflow integration, protected role and signed adoption reader
-require separate review. Neither the pending version PR nor the archived
-signed inventory is modified by this increment.
+The signed adoption reader requires separate review. Neither the pending
+version PR nor the archived signed inventory is modified by this increment.
 
 ## Review evidence for the published 2.0.0 pair
 
@@ -37,10 +36,13 @@ proposal. It does not authenticate the original artifact or npm by reading
 JSON. No release path reads this review record. The original signed inventory
 and the pending-source guards stay as they were.
 
-A separately reviewed protected-main job must reverify the original artifact
-and the public pair before signing the exact retained receipt with the
-existing predicate. Only the trusted release reader may then verify the
-fresh bundle, signer identity and exact source, subject and artifact bindings
-before using the retained Docs pair for Changesets comparison. Regenerate the
+The readback job of [Docs retained proof](../../.github/workflows/docs-retained-proof.yaml)
+runs on a first-attempt protected-main push affecting its workflow or review
+record. It verifies the exact original producer archive and independently
+checks public bytes and a clean install. Its signing job receives only two
+digest-bound files from that run, then attests the receipt without publishing
+it to the registry. Only the trusted release reader may later accept the
+bundle after verifying the signer identity, source, subject and artifact
+bindings for Changesets comparison. Regenerate the
 Core release PR against that verified comparison; do not merge the stale PR
 with the two Docs 0.0.3 entries.
