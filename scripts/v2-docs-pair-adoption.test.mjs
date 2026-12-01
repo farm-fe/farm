@@ -113,3 +113,46 @@ test('run the read-only exact pair proof contracts without a registry', () => {
   execFileSync(process.execPath, ['--check', 'scripts/farm-docs-build-frozen-pair.mjs'], {timeout: 15_000});
   execFileSync('bash', ['-n', 'scripts/farm-docs-test-frozen-pair.sh'], {timeout: 15_000});
 });
+
+test('published Docs review projects two rows without granting authority', async () => {
+  const review = JSON.parse(fs.readFileSync('docs/releases/v2-docs-retained-review.json', 'utf8'));
+  assert.equal(review.schemaVersion, 1);
+  assert.equal(review.kind, 'docs-retained-baseline-review-v1');
+  assert.equal(review.historicalPlanSha256, baseDigest);
+  assert.equal(review.retentionAttestation, null);
+  assert.equal(review.publicationAuthorized, false);
+  const frozenPlanBytes = fs.readFileSync('docs/releases/v2-candidate.json');
+  assert.equal(hash(frozenPlanBytes), baseDigest);
+  const historical = JSON.parse(frozenPlanBytes);
+  const { sourceSHA, sourceTree } = review.frozen;
+  const fixed = (file, sha256) => {
+    const current = fs.existsSync(file) ? fs.readFileSync(file) : null;
+    return current && hash(current) === sha256 ? current : execFileSync('git', ['show', `${sourceSHA}:${file}`]);
+  };
+  const path = 'docs/releases/v2-source-delta.json';
+  const deltaBytes = fixed(path, review.sourceDeltaSha256);
+  assert.equal(hash(deltaBytes), review.sourceDeltaSha256);
+  const delta = JSON.parse(deltaBytes);
+  const result = await prepareRetainedDocsBaseline({
+    frozenPlanBytes,
+    deltaBytes,
+    inventory: { primary: review.fixedSourceInventory, payloads: historical.npm.payloads },
+    trustedProducer: { sourceSHA, sourceTree, frozen: review.frozen },
+    readFixedSource: async (sha, tree, name) => {
+      assert.equal(sha, sourceSHA);
+      assert.equal(tree, sourceTree);
+      return fixed(name, delta.packages.find(p => p.manifestPath === name).manifestSha256);
+    },
+    // Captured facts for this offline test only, not a production trust seam.
+    verifyPublic: async () => review.observedPublicInstall
+  });
+  assert.equal(result.adoption.publicationAuthorized, false);
+  const changed = result.baseline.npm.primary.filter((row, i) =>
+    JSON.stringify(row) !== JSON.stringify(historical.npm.primary[i]));
+  assert.deepEqual(changed.map(({name, version}) => [name, version]).sort(),
+    pairs.map(name => [name, '2.0.0']).sort());
+  assert.deepEqual(result.baseline.npm.payloads, historical.npm.payloads);
+  assert.deepEqual(result.baseline.cargo, historical.cargo);
+  assert.equal(result.baseline.publication, undefined);
+  assert.equal(result.baseline.preparation, undefined);
+});
