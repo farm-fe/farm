@@ -1,0 +1,102 @@
+name: Sign retained Docs 2.0.0 proof
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/docs-retained-proof.yaml
+      - docs/releases/v2-docs-retained-review.json
+
+permissions: {}
+jobs:
+  verify:
+    if: >-
+      github.repository == 'farm-fe/farm' && github.repository_id == '507542208' &&
+      github.ref == 'refs/heads/main' && github.ref_protected &&
+      github.event_name == 'push' && github.run_attempt == '1' &&
+      github.workflow_sha == github.sha
+    permissions:
+      contents: read
+      actions: read
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    outputs:
+      artifact_id: ${{ steps.request.outputs.artifact-id }}
+      subject_sha256: ${{ steps.digests.outputs.subject }}
+      predicate_sha256: ${{ steps.digests.outputs.predicate }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22.20.0
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: '3.13'
+      - name: Independently verify the exact original artifact and public install
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -B scripts/docs-retained-signing-request.py
+      - name: Bind the validated subject and predicate bytes
+        id: digests
+        shell: bash
+        working-directory: docs-retention-output
+        run: |
+          echo "subject=$(sha256sum docs-pair-retained.json | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
+          echo "predicate=$(sha256sum predicate.json | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        id: request
+        with:
+          name: docs-retention-request-${{ github.run_id }}-${{ github.run_attempt }}
+          path: docs-retention-output/*.json
+          if-no-files-found: error
+          retention-days: 7
+  sign:
+    needs: verify
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.ref_protected && github.run_attempt == '1'
+    permissions:
+      id-token: write
+      attestations: write
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          artifact-ids: ${{ needs.verify.outputs.artifact_id }}
+          merge-multiple: true
+          path: docs-retention-output
+      - name: Require the exact two verified files
+        shell: bash
+        working-directory: docs-retention-output
+        env:
+          SUBJECT_SHA256: ${{ needs.verify.outputs.subject_sha256 }}
+          PREDICATE_SHA256: ${{ needs.verify.outputs.predicate_sha256 }}
+        run: |
+          [[ "$SUBJECT_SHA256" =~ ^[a-f0-9]{64}$ && "$PREDICATE_SHA256" =~ ^[a-f0-9]{64}$ ]]
+          [[ "$(find . -mindepth 1 | wc -l)" -eq 2 ]]
+          [[ -f docs-pair-retained.json && ! -L docs-pair-retained.json && -f predicate.json && ! -L predicate.json ]]
+          printf '%s  docs-pair-retained.json\n%s  predicate.json\n' "$SUBJECT_SHA256" "$PREDICATE_SHA256" | sha256sum --strict -c -
+      - name: Attest the verified retain-only receipt
+        id: attest
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6
+        with:
+          subject-path: docs-retention-output/docs-pair-retained.json
+          predicate-type: https://farmfe.org/attestations/docs-pair-retained/v1
+          predicate-path: docs-retention-output/predicate.json
+          push-to-registry: false
+          create-storage-record: false
+      - name: Preserve the offline verification bundle beside its subject
+        shell: bash
+        env:
+          BUNDLE_PATH: ${{ steps.attest.outputs.bundle-path }}
+        run: |
+          [[ -f "$BUNDLE_PATH" && ! -L "$BUNDLE_PATH" ]]
+          cp -- "$BUNDLE_PATH" docs-retention-output/docs-pair-retained.sigstore.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: docs-retained-proof-${{ github.run_id }}-${{ github.run_attempt }}
+          path: docs-retention-output/docs-pair-retained*
+          if-no-files-found: error
+          retention-days: 90

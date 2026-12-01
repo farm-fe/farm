@@ -1,0 +1,84 @@
+{
+  "schemaVersion": 1,
+  "kind": "docs-retained-baseline-review-v1",
+  "historicalPlanSha256": "d2c1195e070c3b188b112dcd7fb62359265ab7978da753624ae6bc515fa012b1",
+  "producerArtifact": {
+    "runId": 46571343031,
+    "attempt": 1,
+    "artifactId": 15450537372,
+    "artifactSha256": "c69734cfc81467557a144d52ddef2a989ad2c7a7664d5ffb60fd04462aaba5a8"
+  },
+  "writerArtifact": {
+    "runId": 46572581908,
+    "attempt": 1,
+    "artifactId": 15451380713,
+    "artifactSha256": "5ee030663d43779254384c6a37b87c2211f6d3773f75fdfe8d36f3b798911f18"
+  },
+  "frozen": {
+    "schemaVersion": 1,
+    "kind": "docs-frozen-pair-v1",
+    "sourceSHA": "a8f4a77aa1247926d0f5a94397d8aa85121448a1",
+    "sourceTree": "d555e478dcb376f01ca59af1b66e1ce9a7c28bcc",
+    "packages": [
+      {
+        "name": "@farmfe/docs-theme-default",
+        "version": "2.0.0",
+        "archiveSha256": "bb184000f4cc2b4ae9522bf0c97cde7921fc869f27873a599e70a6eabd1395ca",
+        "archiveBytes": 47401,
+        "integrity": "sha512-yNLTjRWsFzcO/AGgAHAGiujPw9TSc4thH48LApONkEzwmAMyyzyVVL5znSa0y3EZeVRSbcM4CLjr3lQ6DiQoQQ=="
+      },
+      {
+        "name": "@farmfe/docs",
+        "version": "2.0.0",
+        "archiveSha256": "a3899237237c1f7ba09c54160423eb23a27e17ec060a54dfe9f512f4d67c6d90",
+        "archiveBytes": 141777,
+        "integrity": "sha512-pNBfCRsq/DLxUP6QM/wGNvAs6gIdIEdAwXWA7D6G84ntUg/kpsVoV/p7A6UWcfbSiG63SoW9EXvdYb3ZXIRhxw=="
+      }
+    ]
+  },
+  "observedPublicInstall": {
+    "schemaVersion": 1,
+    "kind": "docs-public-retain-only-v1",
+    "sourceSHA": "a8f4a77aa1247926d0f5a94397d8aa85121448a1",
+    "sourceTree": "d555e478dcb376f01ca59af1b66e1ce9a7c28bcc",
+    "packages": [
+      {
+        "name": "@farmfe/docs-theme-default",
+        "version": "2.0.0",
+        "archiveSha256": "bb184000f4cc2b4ae9522bf0c97cde7921fc869f27873a599e70a6eabd1395ca",
+        "archiveBytes": 47401,
+        "integrity": "sha512-yNLTjRWsFzcO/AGgAHAGiujPw9TSc4thH48LApONkEzwmAMyyzyVVL5znSa0y3EZeVRSbcM4CLjr3lQ6DiQoQQ==",
+        "resolved": "https://registry.npmjs.org/@farmfe/docs-theme-default/-/docs-theme-default-2.0.0.tgz",
+        "metadataSha256": "a0db5e32fb605fd2d839917e890c7b79c76577df352e8fd09bbc51fc8c77cbbe"
+      },
+      {
+        "name": "@farmfe/docs",
+        "version": "2.0.0",
+        "archiveSha256": "a3899237237c1f7ba09c54160423eb23a27e17ec060a54dfe9f512f4d67c6d90",
+        "archiveBytes": 141777,
+        "integrity": "sha512-pNBfCRsq/DLxUP6QM/wGNvAs6gIdIEdAwXWA7D6G84ntUg/kpsVoV/p7A6UWcfbSiG63SoW9EXvdYb3ZXIRhxw==",
+        "resolved": "https://registry.npmjs.org/@farmfe/docs/-/docs-2.0.0.tgz",
+        "metadataSha256": "d37a0d872cffd7b0d63ad1843a25354884db902f2f7e9885ea652cde70c430f6"
+      }
+    ]
+  },
+  "retentionAttestation": null,
+  "publicationAuthorized": false,
+  "fixedSourceInventory": [
+    {
+      "name": "@farmfe/docs",
+      "version": "2.0.0",
+      "manifestPath": "packages/docs/package.json",
+      "manifestSha256": "c8f00f004d948afef8ce2dbea88544a9b1e6284c2db3069bec4d7935dd8a736b",
+      "sourceSha256": "359bdde2fa5df6b30c24add72eee6f6a2f078bdfbf20d42c98b6a1f78e34a8ff"
+    },
+    {
+      "name": "@farmfe/docs-theme-default",
+      "version": "2.0.0",
+      "manifestPath": "packages/docs-theme-default/package.json",
+      "manifestSha256": "89e5c6d94e7b939c710f86f53e576afeda121accc685bc2f2cc7e3759611dbe1",
+      "sourceSha256": "d8f45c01cdc2c378a052c830081a9f803dda79e70c0bcbed3720b597c34ce97d"
+    }
+  ],
+  "sourceDeltaSha256": "53c615d756c8d86b534260056554fa16c7f632c82d5d3df4f51aca471f093803"
+}
