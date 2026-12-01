@@ -1,5 +1,5 @@
 # cspell:words importlib npmrc
-"""Assemble a Docs retention subject and predicate after independent readback.
+"""Assemble a Docs retention subject and predicate after independent verification.
 
 This is a pure adapter, not a runner or signer. The caller must enforce the
 protected main push identity, and authenticate the two callbacks separately.
@@ -60,7 +60,7 @@ def require_main_push(environment, commit):
         "RUNNER_ENVIRONMENT": "github-hosted",
     }
     policy.require(policy.hex_digest(commit, 40) and all(environment.get(k) == v for k, v in values.items()),
-                   "Docs retention readback requires exact first-attempt protected main push")
+                   "Docs retention verification requires exact first-attempt protected main push")
     return workflow
 
 
@@ -105,7 +105,7 @@ def main():
     transport = writer.entry.evidence.transport_module.GitHubReadOnly(policy.REPOSITORY, token, allow_archive=True)
     branch = transport.get("/branches/main")
     policy.require(branch["protected"] is True and branch["commit"]["sha"] == commit,
-                   "Protected main changed before independent readback")
+                   "Protected main changed before independent verification")
     checked = {}
 
     def read_producer(binding, **fixed_source):
@@ -124,6 +124,7 @@ def main():
             # Construct only the read-only npm install inputs; never instantiate
             # a credential-bearing writer or inherit the GitHub token in npm.
             env = {"PATH": os.environ.get("PATH", os.defpath), "HOME": scratch,
+                   # cspell:ignore GLOBALCONFIG
                    "NPM_CONFIG_GLOBALCONFIG": str(global_config), "npm_config_cache": str(home / "cache"),
                    "npm_config_ignore_scripts": "true", "npm_config_update_notifier": "false"}
             probe = ("import {resolveNpmCli} from './scripts/v2-npm-cli.mjs';"

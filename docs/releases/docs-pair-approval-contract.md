@@ -2,7 +2,7 @@
 
 The policy evaluator checks the exact signed receipt and original evidence.
 The scoped protected-main workflow creates a retention bundle from independent
-readback. It cannot publish packages, change tags or authorize release work.
+verification. It cannot publish packages, change tags or authorize release work.
 
 ## Retained provenance, not publication authorization
 
@@ -36,7 +36,7 @@ proposal. It does not authenticate the original artifact or npm by reading
 JSON. No release path reads this review record. The original signed inventory
 and the pending-source guards stay as they were.
 
-The readback job of [Docs retained proof](../../.github/workflows/docs-retained-proof.yaml)
+The verification job of [Docs retained proof](../../.github/workflows/docs-retained-proof.yaml)
 runs on a first-attempt protected-main push affecting its workflow or review
 record. It verifies the exact original producer archive and independently
 checks public bytes and a clean install. Its signing job receives only two

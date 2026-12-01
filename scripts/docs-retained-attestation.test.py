@@ -165,7 +165,7 @@ class SigningRequest(unittest.TestCase):
                 self.request.prepare_signing_request(expected=self.expected,
                     read_producer=lambda artifact, **source: self.original, read_public=lambda original: fresh)
 
-    def test_noncanonical_branch_event_workflow_commit_and_attempt_refused(self):
+    def test_unexpected_branch_event_workflow_commit_and_attempt_refused(self):
         env = {"GITHUB_ACTIONS": "true", "GITHUB_EVENT_NAME": "push", "GITHUB_REPOSITORY": policy.REPOSITORY,
                "GITHUB_REPOSITORY_ID": str(policy.REPOSITORY_ID), "GITHUB_REF": policy.REF,
                "GITHUB_REF_PROTECTED": "true", "GITHUB_RUN_ATTEMPT": "1", "GITHUB_SHA": self.commit,
