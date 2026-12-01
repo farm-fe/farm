@@ -15,4 +15,5 @@ test('Docs retained proof is an offline policy evaluator', () => {
 
 test('check retained Docs attestation with offline fixtures', () => {
   execFileSync('python3', ['-B', 'scripts/docs-retained-attestation.test.py'], { timeout: 15_000 });
+  execFileSync('python3', ['-B', 'scripts/docs-retained-reader.test.py'], { timeout: 15_000 });
 });
