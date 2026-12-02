@@ -55,7 +55,7 @@ def unpack_verified_binary(body, digest, member, *, zipped=False):
         return binary
 
 
-def verify_on_host(manifest, bundle, expected):
+def with_pinned_cli(verify):
     if os.environ.get('GITHUB_ACTIONS')!='true' or os.environ.get('RUNNER_ENVIRONMENT')!='github-hosted':
         raise PermissionError('Production signature verifier provisioning requires a GitHub-hosted consumer')
     archive,size,digest,member=host_asset(sys.platform,platform.machine())
@@ -66,8 +66,12 @@ def verify_on_host(manifest, bundle, expected):
     if len(body)!=size:
         raise ValueError('Reviewed verifier archive size differs')
     binary=unpack_verified_binary(body,digest,member,zipped=archive.endswith('.zip'))
-    spec=importlib.util.spec_from_file_location('pinned_binding_verifier',Path(__file__).with_name('ci-attested-bindings.py'))
-    policy=importlib.util.module_from_spec(spec);spec.loader.exec_module(policy)
     with tempfile.TemporaryDirectory(prefix='farm-pinned-verifier-') as directory:
         cli=Path(directory)/('gh.exe' if sys.platform=='win32' else 'gh');cli.write_bytes(binary);cli.chmod(stat.S_IRUSR|stat.S_IWUSR|stat.S_IXUSR)
-        return policy.verify_with_pinned_cli(cli,hashlib.sha256(binary).hexdigest(),manifest,bundle,expected)
+        return verify(cli, hashlib.sha256(binary).hexdigest())
+
+
+def verify_on_host(manifest, bundle, expected):
+    spec=importlib.util.spec_from_file_location('pinned_binding_verifier',Path(__file__).with_name('ci-attested-bindings.py'))
+    policy=importlib.util.module_from_spec(spec);spec.loader.exec_module(policy)
+    return with_pinned_cli(lambda cli, digest: policy.verify_with_pinned_cli(cli,digest,manifest,bundle,expected))

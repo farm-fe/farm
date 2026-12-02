@@ -46,3 +46,19 @@ bundle after verifying the signer identity, source, subject and artifact
 bindings for Changesets comparison. Regenerate the
 Core release PR against that verified comparison; do not merge the stale PR
 with the two Docs 0.0.3 entries.
+
+## Verify the archived signed proof
+
+The immutable [protected main signing run](https://github.com/farm-fe/farm/actions/runs/46611626322)
+signed the exact retained Docs pair with GitHub-hosted identity. Artifact
+`15469125776` is preserved byte for byte at
+[`retained-docs-2.0.0/retained-proof.zip`](retained-docs-2.0.0/retained-proof.zip)
+so expiration does not erase the evidence. The reader checks the reviewed
+archive digest and verifies the signed subject and predicate using a freshly
+executed checksum-pinned GitHub CLI. On a GitHub-hosted runner, run
+`python3 -B scripts/docs-retained-reader.py` for verification only.
+
+This check does not consult, advance, or attest npm tags. It does not remove
+the pending source inventory marker or admit ordinary version preparation.
+Both packages must independently be confirmed at `latest=2.0.0` before a
+separately reviewed release change can consider adoption.
