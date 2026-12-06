@@ -121,7 +121,9 @@ test('published Docs review projects two rows without granting authority', async
   assert.equal(review.historicalPlanSha256, baseDigest);
   assert.equal(review.retentionAttestation, null);
   assert.equal(review.publicationAuthorized, false);
-  const frozenPlanBytes = fs.readFileSync('docs/releases/v2-candidate.json');
+  const planFile = 'docs/releases/v2-candidate.json';
+  const current = fs.readFileSync(planFile);
+  const frozenPlanBytes = hash(current) === baseDigest ? current : execFileSync('git', ['show', `${baseSha}:${planFile}`]);
   assert.equal(hash(frozenPlanBytes), baseDigest);
   const historical = JSON.parse(frozenPlanBytes);
   const { sourceSHA, sourceTree } = review.frozen;

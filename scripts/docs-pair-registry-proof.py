@@ -132,3 +132,35 @@ def verify_pair(expected, installed, *, expected_source_sha, expected_source_tre
         "packages": [{**expected_rows[name], "resolved": installed_rows[name]["resolved"],
                       "metadataSha256": hashlib.sha256(observed[name].encode()).hexdigest()} for name in ORDER],
     }
+
+
+def verify_promoted_pair(signed, *, lookup, latest):
+    """Revalidate the signed retain-only proof against npm now; performs no writes."""
+    require(isinstance(signed, dict) and set(signed) == {"schemaVersion", "kind", "sourceSHA", "sourceTree", "packages"}
+            and type(signed["schemaVersion"]) is int and signed["schemaVersion"] == 1
+            and signed["kind"] == "docs-public-retain-only-v1"
+            and identity(signed["sourceSHA"], 40) and identity(signed["sourceTree"], 40),
+            "Authenticated Docs retain-only receipt required")
+    entries = signed["packages"]
+    require(isinstance(entries, list) and len(entries) == len(ORDER), "Expected exactly two authenticated Docs packages")
+    fields = {"name", "version", "archiveBytes", "archiveSha256", "integrity", "resolved", "metadataSha256"}
+    require(all(isinstance(row, dict) and set(row) == fields and identity(row["metadataSha256"], 64)
+                for row in entries), "Invalid authenticated Docs archive or metadata identity")
+    common = {"schemaVersion": 1, "sourceSHA": signed["sourceSHA"], "sourceTree": signed["sourceTree"]}
+    frozen = {**common, "kind": "docs-frozen-pair-v1", "packages": [
+        {key: value for key, value in row.items() if key not in {"resolved", "metadataSha256"}} for row in entries
+    ]}
+    installed = {**common, "kind": "docs-public-install-v1", "packages": [
+        {key: value for key, value in row.items() if key != "metadataSha256"} for row in entries
+    ]}
+
+    def require_latest():
+        versions = {name: latest(name) for name in ORDER}
+        require(versions == dict.fromkeys(ORDER, VERSION), "Both Docs latest tags must point at 2.0.0")
+
+    require_latest()
+    current = verify_pair(frozen, installed, expected_source_sha=signed["sourceSHA"],
+                          expected_source_tree=signed["sourceTree"], lookup=lookup)
+    require(current == signed, "Fresh public Docs metadata differs from authenticated receipt")
+    require_latest()
+    return current
