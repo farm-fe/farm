@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "registry": "https://registry.npmjs.org",
-  "sourceSHA": "eb8be2c8ce4bbf8774dc3c6877c43bf84e79bca1",
+  "sourceSHA": "a8f4a77aa1247926d0f5a94397d8aa85121448a1",
   "targets": [
     "linux-x64-gnu",
     "darwin-arm64",
@@ -78,7 +78,7 @@
     },
     {
       "name": "@farmfe/core",
-      "version": "2.0.0",
+      "version": "2.0.1",
       "dependencies": {
         "ws": "^8.21.0",
         "zod": "^3.23.8",
@@ -114,15 +114,15 @@
         "@farmfe/runtime-plugin-import-meta": "2.0.0"
       },
       "optionalDependencies": {
-        "@farmfe/core-darwin-x64": "2.0.0",
-        "@farmfe/core-darwin-arm64": "2.0.0",
-        "@farmfe/core-linux-x64-gnu": "2.0.0",
-        "@farmfe/core-linux-x64-musl": "2.0.0",
-        "@farmfe/core-win32-x64-msvc": "2.0.0",
-        "@farmfe/core-linux-arm64-gnu": "2.0.0",
-        "@farmfe/core-win32-ia32-msvc": "2.0.0",
-        "@farmfe/core-linux-arm64-musl": "2.0.0",
-        "@farmfe/core-win32-arm64-msvc": "2.0.0"
+        "@farmfe/core-darwin-x64": "2.0.1",
+        "@farmfe/core-darwin-arm64": "2.0.1",
+        "@farmfe/core-linux-x64-gnu": "2.0.1",
+        "@farmfe/core-linux-x64-musl": "2.0.1",
+        "@farmfe/core-win32-x64-msvc": "2.0.1",
+        "@farmfe/core-linux-arm64-gnu": "2.0.1",
+        "@farmfe/core-win32-ia32-msvc": "2.0.1",
+        "@farmfe/core-linux-arm64-musl": "2.0.1",
+        "@farmfe/core-win32-arm64-msvc": "2.0.1"
       },
       "exports": {
         ".": {
@@ -146,13 +146,13 @@
       },
       "main": "dist/index.js",
       "dist": {
-        "integrity": "sha512-DbLmMR2t1wH9EO2HyznAAFu+jv4H/w7MArpzq0W03+hRn6YH26G5TV4HF7mxYarW0ZNCvjqm3TARdi0FyZCHQg==",
-        "tarball": "https://registry.npmjs.org/@farmfe/core/-/core-2.0.0.tgz"
+        "integrity": "sha512-0axy3P4oV+s0C5Bte5Iz4LnXyU13PwbqWoDCPAjw0iGAoMTUy3BeYLFyNcfyZuBEwyJXNqCbcejhpP0JblXwVg==",
+        "tarball": "https://registry.npmjs.org/@farmfe/core/-/core-2.0.1.tgz"
       }
     },
     {
       "name": "@farmfe/core-darwin-arm64",
-      "version": "2.0.0",
+      "version": "2.0.1",
       "os": [
         "darwin"
       ],
@@ -161,13 +161,13 @@
       ],
       "main": "farm.darwin-arm64.node",
       "dist": {
-        "integrity": "sha512-I0ZeD8m/G47j6JBWtneXpixKwOdyK6+fhBi4hcjRgyMW9TAfYmUPp8BmVqNcKw25HZjJorrOLi3kObvkJICiAA==",
-        "tarball": "https://registry.npmjs.org/@farmfe/core-darwin-arm64/-/core-darwin-arm64-2.0.0.tgz"
+        "integrity": "sha512-34WflDkBaBYtEu3ZmZfuACYhc17ayPGSNb+Rq4rut4KMbjWo3txkB5NABVNhDmK4kVrk1TGxINGb9teyhKVm1w==",
+        "tarball": "https://registry.npmjs.org/@farmfe/core-darwin-arm64/-/core-darwin-arm64-2.0.1.tgz"
       }
     },
     {
       "name": "@farmfe/core-darwin-x64",
-      "version": "2.0.0",
+      "version": "2.0.1",
       "os": [
         "darwin"
       ],
@@ -176,13 +176,13 @@
       ],
       "main": "farm.darwin-x64.node",
       "dist": {
-        "integrity": "sha512-41yzp2vSLjTygz20CxC0UXqOPBVC4bHkIdsaqnRrSmmlC8WqlQWSynLu0V5ZPmkLzKtOiBAmmW2qjl6WSLxcGg==",
-        "tarball": "https://registry.npmjs.org/@farmfe/core-darwin-x64/-/core-darwin-x64-2.0.0.tgz"
+        "integrity": "sha512-+RRo804IZshrtidGsyQap3uzM3FHqZ50HWsco6UTs6FfGP77Q1Q27MPzWjUjx5jMUWn27uNO+VfQZSyjcZmGNQ==",
+        "tarball": "https://registry.npmjs.org/@farmfe/core-darwin-x64/-/core-darwin-x64-2.0.1.tgz"
       }
     },
     {
       "name": "@farmfe/core-linux-arm64-gnu",
-      "version": "2.0.0",
+      "version": "2.0.1",
       "os": [
         "linux"
       ],
@@ -194,13 +194,13 @@
       ],
       "main": "farm.linux-arm64-gnu.node",
       "dist": {
-        "integrity": "sha512-VVmOu2+hEbf9VdxUgiDqBnHtoC29SCmkmpX8/+l8ag+tr9SyNh/8htJaNc5+lhSlZHvt7hgBlSp10pj6yerC1A==",
-        "tarball": "https://registry.npmjs.org/@farmfe/core-linux-arm64-gnu/-/core-linux-arm64-gnu-2.0.0.tgz"
+        "integrity": "sha512-6vUgQPkJ+hufAVrAOzPcFLSorBnDi6WCedlJW1TwbJeJmeaNEaSVxIs/AFTaRfACyKQnixIBCruYlTgli/Yscw==",
+        "tarball": "https://registry.npmjs.org/@farmfe/core-linux-arm64-gnu/-/core-linux-arm64-gnu-2.0.1.tgz"
       }
     },
     {
       "name": "@farmfe/core-linux-arm64-musl",
-      "version": "2.0.0",
+      "version": "2.0.1",
       "os": [
         "linux"
       ],
@@ -212,13 +212,13 @@
       ],
       "main": "farm.linux-arm64-musl.node",
       "dist": {
-        "integrity": "sha512-AOB5FYwpRcOfuSPLc8bEBGLE6j8AtixSYfvDJkfiyubtXO798BL2TONUTWWu+Dv2ldSmyDxQ+Y2lqECWK6XI1A==",
-        "tarball": "https://registry.npmjs.org/@farmfe/core-linux-arm64-musl/-/core-linux-arm64-musl-2.0.0.tgz"
+        "integrity": "sha512-rTDg+U03BprmFivclEyRavGRnfmGvIV9bKEb8pQL+WPrKiKjd+W1fjwi72e2zRlC6/UJ0D9LajhyYYC+JCDYsQ==",
+        "tarball": "https://registry.npmjs.org/@farmfe/core-linux-arm64-musl/-/core-linux-arm64-musl-2.0.1.tgz"
       }
     },
     {
       "name": "@farmfe/core-linux-x64-gnu",
-      "version": "2.0.0",
+      "version": "2.0.1",
       "os": [
         "linux"
       ],
@@ -230,13 +230,13 @@
       ],
       "main": "farm.linux-x64-gnu.node",
       "dist": {
-        "integrity": "sha512-2f00JQQgQg0F4tK3xwPXvqRSVilGplBAQXXRnC5V4Eqh0gbkU07lJfg+eqmf7I2KA7ArSvAPldMP/dlBl2wMHA==",
-        "tarball": "https://registry.npmjs.org/@farmfe/core-linux-x64-gnu/-/core-linux-x64-gnu-2.0.0.tgz"
+        "integrity": "sha512-FItFxjqT9zRIYyxUQyo0mmNXvb5MwEfmzvUqR3f0fblp2zwJI0XuIuyFDJiUX4uIngsawMOGMwu6QiwS/IlcBg==",
+        "tarball": "https://registry.npmjs.org/@farmfe/core-linux-x64-gnu/-/core-linux-x64-gnu-2.0.1.tgz"
       }
     },
     {
       "name": "@farmfe/core-linux-x64-musl",
-      "version": "2.0.0",
+      "version": "2.0.1",
       "os": [
         "linux"
       ],
@@ -248,13 +248,13 @@
       ],
       "main": "farm.linux-x64-musl.node",
       "dist": {
-        "integrity": "sha512-NjcPYpNfs+mEPNHGjHB/9xgI6sPJu1ELMmZrrxrMffZnkZg1BG2303hXlNj8NLDNYt0UecmjAylCgsiCA1kZcA==",
-        "tarball": "https://registry.npmjs.org/@farmfe/core-linux-x64-musl/-/core-linux-x64-musl-2.0.0.tgz"
+        "integrity": "sha512-lk+P4dYF4HRhsxMdCihQ3a4yK13pEm0rYb2lFXRD+FHnnd2iE64Jbga2wRQh+Oruhe7Ac3yVCoE1pwq3dtxlWA==",
+        "tarball": "https://registry.npmjs.org/@farmfe/core-linux-x64-musl/-/core-linux-x64-musl-2.0.1.tgz"
       }
     },
     {
       "name": "@farmfe/core-win32-arm64-msvc",
-      "version": "2.0.0",
+      "version": "2.0.1",
       "os": [
         "win32"
       ],
@@ -263,13 +263,13 @@
       ],
       "main": "farm.win32-arm64-msvc.node",
       "dist": {
-        "integrity": "sha512-afwgeNs52LhO2SA25/kHhIfUto8+2F6WnR094G6bdkZ5VqaGmBUYO4nAtpSRsEwmidjeJrh82Ytj/+uqjoufcA==",
-        "tarball": "https://registry.npmjs.org/@farmfe/core-win32-arm64-msvc/-/core-win32-arm64-msvc-2.0.0.tgz"
+        "integrity": "sha512-mPpOKy/T8TaMBLfcjxGAvs1dRtDtY6GPF/kRUVvXkcbPLP8Yowf2Jdz45LqJ7WDRwkUC5UZos5fDHh/67WpyBw==",
+        "tarball": "https://registry.npmjs.org/@farmfe/core-win32-arm64-msvc/-/core-win32-arm64-msvc-2.0.1.tgz"
       }
     },
     {
       "name": "@farmfe/core-win32-ia32-msvc",
-      "version": "2.0.0",
+      "version": "2.0.1",
       "os": [
         "win32"
       ],
@@ -278,13 +278,13 @@
       ],
       "main": "farm.win32-ia32-msvc.node",
       "dist": {
-        "integrity": "sha512-ib/+ERLoum00Uqvx9AUxU9dR00ewVPJKC3pi+J9iGLXg4nyrf5EpXIgqThFQ766eRd6+Kd6kluGdxGt06otTWA==",
-        "tarball": "https://registry.npmjs.org/@farmfe/core-win32-ia32-msvc/-/core-win32-ia32-msvc-2.0.0.tgz"
+        "integrity": "sha512-F0GQ61PlJRPhFnwKAX5eQQvtbMIqyEuOljjuFdMEuuj9t79nbwSER9nT+S3Vc5tDTKo/FyE3Izr5gYccpCmt7A==",
+        "tarball": "https://registry.npmjs.org/@farmfe/core-win32-ia32-msvc/-/core-win32-ia32-msvc-2.0.1.tgz"
       }
     },
     {
       "name": "@farmfe/core-win32-x64-msvc",
-      "version": "2.0.0",
+      "version": "2.0.1",
       "os": [
         "win32"
       ],
@@ -293,22 +293,22 @@
       ],
       "main": "farm.win32-x64-msvc.node",
       "dist": {
-        "integrity": "sha512-AS74lvDxgWnSiBQxUiD+hfW0YbjV2c65PGerjoK2cHLBWOEphKro440eoVV2YQrcUL2b2pjcDR7K6SE0PTS5ww==",
-        "tarball": "https://registry.npmjs.org/@farmfe/core-win32-x64-msvc/-/core-win32-x64-msvc-2.0.0.tgz"
+        "integrity": "sha512-SEkVipSMBSTwFGP353cRb7XhK0p6QMkQkpWPhIzf+sKL2BxdJwKp+hacNK/py6RgBuLzsd7oJREBbqHvBlyV4A==",
+        "tarball": "https://registry.npmjs.org/@farmfe/core-win32-x64-msvc/-/core-win32-x64-msvc-2.0.1.tgz"
       }
     },
     {
       "name": "@farmfe/docs",
-      "version": "0.0.1",
+      "version": "2.0.0",
       "dependencies": {
         "mime": "^4.0.4",
-        "@farmfe/core": "2.0.0",
+        "@farmfe/core": "~2.0.1",
         "react-refresh": "0.17.0",
         "@farmfe/plugin-docs": "0.0.1",
-        "@farmfe/plugin-react": "2.0.0",
+        "@farmfe/plugin-react": "~2.0.0",
         "@farmfe/plugin-ssr-css": "0.0.1",
         "@farmfe/plugin-docs-seo": "0.0.1",
-        "@farmfe/docs-theme-default": "0.0.1",
+        "@farmfe/docs-theme-default": "2.0.0",
         "@farmfe/plugin-docs-snapshot": "0.0.1",
         "@farmfe/plugin-docs-snippets": "0.0.1",
         "@farmfe/plugin-syntax-highlight": "0.0.1"
@@ -355,16 +355,16 @@
       },
       "main": "./dist/index.js",
       "dist": {
-        "integrity": "sha512-S4lZpXe2zR7zr/tgr3eHkHiNNkRm3s+IerF1yux4fUox4fFSGuIfcnvmlwCR/lY8E40tN0eJpX8iTVIcJcRWYA==",
-        "tarball": "https://registry.npmjs.org/@farmfe/docs/-/docs-0.0.1.tgz"
+        "integrity": "sha512-pNBfCRsq/DLxUP6QM/wGNvAs6gIdIEdAwXWA7D6G84ntUg/kpsVoV/p7A6UWcfbSiG63SoW9EXvdYb3ZXIRhxw==",
+        "tarball": "https://registry.npmjs.org/@farmfe/docs/-/docs-2.0.0.tgz"
       }
     },
     {
       "name": "@farmfe/docs-theme-default",
-      "version": "0.0.1",
+      "version": "2.0.0",
       "peerDependencies": {
         "react": "^18.2.0",
-        "@farmfe/docs": "0.0.1"
+        "@farmfe/docs": "2.0.0"
       },
       "exports": {
         ".": {
@@ -376,8 +376,8 @@
       },
       "main": "./dist/index.js",
       "dist": {
-        "integrity": "sha512-CxvLhCtFSE2HdI39DfVX+wTnvKMnwwwwFStg7kkKA+Zs5qfoMZ/mrn76abqeGq9g97hOysM/E6U6iMPfkVJRZQ==",
-        "tarball": "https://registry.npmjs.org/@farmfe/docs-theme-default/-/docs-theme-default-0.0.1.tgz"
+        "integrity": "sha512-yNLTjRWsFzcO/AGgAHAGiujPw9TSc4thH48LApONkEzwmAMyyzyVVL5znSa0y3EZeVRSbcM4CLjr3lQ6DiQoQQ==",
+        "tarball": "https://registry.npmjs.org/@farmfe/docs-theme-default/-/docs-theme-default-2.0.0.tgz"
       }
     },
     {
