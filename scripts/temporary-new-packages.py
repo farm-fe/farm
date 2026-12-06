@@ -1,6 +1,6 @@
 """Temporary manual publication of fixed new npm names or the frozen Docs pair.
 
-Consumes original archives, never repacks, moves latest, or creates a GitHub release.
+Never repacks or creates a GitHub release. Latest promotion is explicit and Docs-only.
 """
 # cspell:words npmjs USERCONFIG GLOBALCONFIG readback NOSYSTEM
 import argparse
@@ -169,6 +169,16 @@ class NewPackageWriter:
             if result.returncode:
                 raise publisher.npm_failure('publish', row, code=result.returncode,
                                             stdout=result.stdout, stderr=result.stderr)
+
+    def promote_docs_latest(self, name):
+        check(name in docs.ORDER, 'Only the reviewed Docs pair is eligible')
+        result = subprocess.run([self.node, self.cli, 'dist-tag', 'add',
+                                 name + '@' + docs.VERSION, 'latest', '--registry=' + REGISTRY,
+                                 '--fetch-retries=0', '--ignore-scripts'],
+                                env={**self.env, 'NODE_AUTH_TOKEN': self.token}, cwd=self.scratch.name,
+                                capture_output=True, timeout=120)
+        check(result.returncode == 0, 'Docs latest update not confirmed')
+
 
     def install_docs(self, rows, archives, *, midpoint):
         # Keep the existing selected npm executable and isolated config/cache.
@@ -472,6 +482,78 @@ def publish_docs_pair(environment, output, token, *, git=None, transport=None, r
         writer.close()
 
 
+def promote_docs_pair(environment, output, token, *, verify=None, git=None, get=None,
+                      registry=None, make_writer=NewPackageWriter, sleep=time.sleep):
+    # Existing signed archives only. No package publication happens in this mode.
+    check(not any(environment.get(key) for key in
+              ('DOCS_PRODUCER_RUN', 'DOCS_ARTIFACT_ID', 'DOCS_ARTIFACT_SHA256')),
+          'Latest promotion has no user-supplied artifact inputs')
+    if get is None:
+        get = entry.evidence.transport_module.GitHubReadOnly(
+            'farm-fe/farm', environment.get('GH_TOKEN', ''), environment=environment).get
+    if git is None:
+        def git():
+            return subprocess.check_output(['git', 'rev-parse', 'HEAD', 'HEAD^{tree}'],
+                text=True, timeout=10, env={'PATH': os.defpath, 'GIT_CONFIG_NOSYSTEM': '1',
+                'GIT_CONFIG_GLOBAL': '/dev/null', 'GIT_TERMINAL_PROMPT': '0'}).splitlines()
+    verify_docs_source(environment, git, get)
+    if verify is None:
+        verify = load('docs_latest_retained_reader', 'docs-retained-reader.py').verify_archived_proof
+    proof = verify(Path(__file__).resolve().parent.parent)
+    pairs = {row['name']: row for row in proof['packages']}
+    check(len(proof['packages']) == 2 and set(pairs) == set(docs.ORDER), 'Reviewed Docs pair differs')
+    registry = registry or best.selector.Registry()
+
+    def tags(name):
+        data = registry.reader.json(REGISTRY + '/' + urllib.parse.quote(name, safe=''))
+        values = data.get('dist-tags')
+        check(data.get('name') == name and isinstance(values, dict) and values.get(DOCS_TAG) == docs.VERSION
+              and values.get('latest') in ('0.0.1', docs.VERSION), 'Unexpected Docs tag state')
+        return values
+
+    for name, row in pairs.items():
+        check(row['version'] == docs.VERSION, 'Wrong Docs version')
+        public = registry.lookup({'kind': 'npm', 'name': name, 'version': docs.VERSION}, verify_archive=True)
+        check(public.get('status') == 'published' and docs.registry_url(name, public.get('tarballURL'))
+              and public['tarballURL'] == row['resolved']
+              and all(public.get(k) == row[k] for k in ('archiveSha256', 'archiveBytes', 'integrity')),
+              'Public Docs bytes differ')
+        metadata = docs.metadata_for(name, public['metadata'])
+        check(hashlib.sha256(metadata.encode()).hexdigest() == row['metadataSha256'],
+              'Public Docs dependencies differ')
+    before = {name: tags(name) for name in docs.ORDER}
+    wanted = {name: {**before[name], 'latest': docs.VERSION} for name in docs.ORDER}
+    report = {'kind': 'docs-latest-promotion', 'complete': False, 'success': False,
+              'packages': [{'name': name, 'version': docs.VERSION, 'status': 'not-attempted'}
+                           for name in docs.ORDER]}
+    best.write_report(output, report)
+    writer = make_writer(token, output.parent)
+    try:
+        expected = before.copy()
+        for result in report['packages']:
+            name = result['name']
+            check(all(tags(n) == expected[n] for n in docs.ORDER), 'Registry changed before the update')
+            if before[name] != wanted[name]:
+                result['status'] = 'update-attempted'
+                best.write_report(output, report)
+                writer.promote_docs_latest(name)
+                for delay in (1, 2, 4, 8, 0):
+                    seen = tags(name)
+                    if seen == wanted[name]:
+                        break
+                    check(seen == before[name] and delay, 'Docs latest read-back differs')
+                    sleep(delay)
+            expected[name] = wanted[name]
+            result['status'] = 'verified'
+            best.write_report(output, report)
+        check(all(tags(name) == wanted[name] for name in docs.ORDER), 'Final Docs pair read-back differs')
+        report.update(complete=True, success=True)
+        best.write_report(output, report)
+        return report
+    finally:
+        writer.close()
+
+
 def main():
     token = os.environ.pop('NPM_BYPASS_2FA_TOKEN', None)
     parser = argparse.ArgumentParser(); parser.add_argument('--candidate', required=True); parser.add_argument('--output', required=True)
@@ -487,6 +569,9 @@ def main():
     try:
         check(os.environ.get('CONFIRM_PUBLICATION') == 'true', 'Explicit workflow confirmation required')
         check(isinstance(token, str) and token, 'Bypass token missing')
+        if mode == 'docs-latest':
+            with best.Deadline(seconds=15 * 60).guard():
+                return 0 if promote_docs_pair(os.environ, output, token)['success'] else 1
         if mode == DOCS_MODE:
             with best.Deadline(seconds=65 * 60).guard():
                 return 0 if publish_docs_pair(os.environ, output, token)['success'] else 1

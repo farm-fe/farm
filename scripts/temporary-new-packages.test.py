@@ -791,5 +791,76 @@ class MainContracts(unittest.TestCase):
             self.assertNotIn(secret, str(message.call_args_list))
 
 
+class DocsLatestPromotion(unittest.TestCase):
+    def prepare(self, latest=None):
+        from types import SimpleNamespace
+        root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        proof = json.loads((Path(__file__).resolve().parent.parent /
+            'docs/releases/v2-docs-retained-review.json').read_text())['observedPublicInstall']
+        from unittest.mock import patch
+        state = {name: {'latest': '0.0.1', module.DOCS_TAG: module.docs.VERSION}
+                 for name in module.docs.ORDER}
+        for name in latest or ():
+            state[name]['latest'] = module.docs.VERSION
+        writes = []
+        public = {}
+        for row in proof['packages']:
+            name = row['name']
+            counterpart = next(n for n in module.docs.ORDER if n != name)
+            metadata = {field: {} for field in module.docs.DEP_FIELDS}
+            field = 'dependencies' if name == module.docs.DOCS else 'peerDependencies'
+            metadata[field][counterpart] = module.docs.VERSION
+            row['metadataSha256'] = hashlib.sha256(module.docs.metadata_for(name, metadata).encode()).hexdigest()
+            public[name] = {**row, 'status': 'published', 'tarballURL': row['resolved'], 'metadata': metadata}
+        def read(url):
+            name = module.urllib.parse.unquote(url.rsplit('/', 1)[1])
+            return {'name': name, 'dist-tags': state[name].copy()}
+        def lookup(row, *, verify_archive=False):
+            self.assertTrue(verify_archive)
+            return public[row['name']]
+        def promote(name):
+            writes.append(name); state[name]['latest'] = module.docs.VERSION
+        writer = SimpleNamespace(promote_docs_latest=promote, close=lambda: None)
+        self.enterContext(patch.object(module, 'verify_docs_source', lambda *_: None))
+        return (root / 'result.json', public, state, writes, writer,
+                dict(verify=lambda _: proof, git=lambda: ('a'*40, 'b'*40), get=lambda _: {},
+                     registry=SimpleNamespace(reader=SimpleNamespace(json=read), lookup=lookup),
+                     make_writer=lambda *_: writer, sleep=lambda _: None))
+
+    def test_promotes_only_fixed_pair_and_identical_resume_does_not_resubmit(self):
+        for first_done in (False, True):
+            first, second = module.docs.ORDER
+            out, _, tags, writes, _, args = self.prepare([first] if first_done else [])
+            self.assertTrue(module.promote_docs_pair({}, out, 'mock', **args)['success'])
+            self.assertEqual(writes, [second] if first_done else [first, second])
+            self.assertTrue(all(tag['latest'] == '2.0.0' for tag in tags.values()))
+
+    def test_refuses_bad_bytes_newer_latest_or_other_artifact_before_any_write(self):
+        for mode in ('bytes', 'newer', 'artifact'):
+            out, public, tags, writes, _, args = self.prepare()
+            first = module.docs.ORDER[0]
+            if mode == 'bytes': public[first]['archiveBytes'] += 1
+            if mode == 'newer': tags[first]['latest'] = '2.0.1'
+            env = {'DOCS_ARTIFACT_ID': '42'} if mode == 'artifact' else {}
+            with self.assertRaises(ValueError):
+                module.promote_docs_pair(env, out, 'mock', **args)
+            self.assertEqual(writes, [])
+
+    def test_partial_write_is_recorded_without_republishing_or_rollback(self):
+        out, _, tags, writes, writer, args = self.prepare()
+        first, second = module.docs.ORDER
+        promote = writer.promote_docs_latest
+        def fail_second(name):
+            if name == second: raise ValueError('failed')
+            promote(name)
+        writer.promote_docs_latest = fail_second
+        with self.assertRaises(ValueError):
+            module.promote_docs_pair({}, out, 'mock', **args)
+        self.assertEqual(writes, [first])
+        self.assertEqual(tags[second]['latest'], '0.0.1')
+        self.assertEqual([row['status'] for row in json.loads(out.read_text())['packages']],
+                         ['verified', 'update-attempted'])
+
+
 if __name__ == '__main__':
     unittest.main()
