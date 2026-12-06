@@ -91,7 +91,11 @@ test('committed deployment lock pins the published v2 closure and matching preco
       if (pkg.os) assert.ok(name.endsWith('-' + target), name);
     }
     assert.equal(plan.manifest.dependencies['@emotion/is-prop-valid'], '1.4.0');
-    assert.doesNotMatch(JSON.stringify(plan.manifest), /workspace:|latest|overrides|patches/);
+    assert.deepEqual(plan.manifest.pnpm, { overrides: {
+      '@farmfe/docs@2.0.0>@farmfe/core': '2.0.1',
+      '@farmfe/docs@2.0.0>@farmfe/plugin-react': '2.0.0'
+    } });
+    assert.doesNotMatch(JSON.stringify(plan.manifest), /workspace:|latest|patches/);
   }
 });
 
@@ -160,6 +164,71 @@ test('third-party registry prereleases and semver ranges are accepted without re
   }
   f.metadata.get('@farmfe/docs').dependencies['@farmfe/core'] = '2.0.0-next.25';
   await assert.rejects(preflight(deploymentPlan(f.website, f.manifests, target), f.hooks.getMetadata), /COHORT_MISMATCH/);
+});
+
+function reviewedPair(t) {
+  const f = fixture(t);
+  const core = '@farmfe/core', platform = core + '-' + target, docs = '@farmfe/docs', react = '@farmfe/plugin-react';
+  f.manifests.get(core).version = '2.0.1';
+  f.manifests.get(core).optionalDependencies[platform] = '2.0.1';
+  f.manifests.get(platform).version = '2.0.1';
+  f.manifests.get(docs).version = '2.0.0';
+  Object.assign(f.manifests.get(docs).dependencies, { [core]: '~2.0.1', [react]: '~2.0.0' });
+  f.manifests.set(react, { name: react, version: '2.0.0', main: 'index.js' });
+  for (const name of [core, platform, docs, react]) {
+    f.metadata.set(name, { ...clone(f.manifests.get(name)), dist: { integrity, tarball: `https://registry.npmjs.org/${name}/-/fixture.tgz` } });
+  }
+  f.metadata.get(docs).dependencies['@farmfe/plugin-docs'] = '0.0.1';
+  const save = () => f.put('website/farm-release-lock.json', JSON.stringify({schemaVersion:1, registry:'https://registry.npmjs.org',
+    sourceSHA:'a'.repeat(40), targets:[target], websiteDependencies:{dependencies:f.website.dependencies,devDependencies:f.website.devDependencies},
+    packages:[...f.metadata.values()]}));
+  save();
+  return { ...f, core, platform, docs, react, save };
+}
+
+test('only reviewed Docs selectors are accepted and pinned to exact scoped pnpm edges', async t => {
+  const f = reviewedPair(t);
+  const plan = deploymentPlan(f.website, f.manifests, target);
+  const expected = { [`${f.docs}@2.0.0>${f.core}`]: '2.0.1', [`${f.docs}@2.0.0>${f.react}`]: '2.0.0' };
+  assert.deepEqual(plan.manifest.pnpm, { overrides: expected });
+  assert.equal(plan.manifest.dependencies[f.core], '2.0.1');
+  assert.equal(plan.manifest.dependencies[f.react], '2.0.0');
+  await preflight(plan, f.hooks.getMetadata);
+  for (const selector of ['^2.0.1', '~2.0.0', '~2.0.1 || 3.0.0', '2.0.1']) {
+    const p = clone(f.metadata.get(f.docs)); p.dependencies[f.core] = selector;
+    await assert.rejects(preflight(plan, async name => name === f.docs ? p : f.hooks.getMetadata(name)), /COHORT_MISMATCH/);
+  }
+  const docs = f.manifests.get(f.docs), core = f.manifests.get(f.core);
+  for (const version of ['2.0.0', '2.1.0', '3.0.0']) {
+    core.version = version;
+    assert.throws(() => deploymentPlan(f.website, f.manifests, target), /COHORT_MISMATCH/);
+  }
+  core.version = '2.0.1';
+  docs.version = '2.0.1';
+  assert.throws(() => deploymentPlan(f.website, f.manifests, target), /COHORT_MISMATCH/);
+  docs.version = '2.0.0';
+  docs.peerDependencies = { [f.core]: docs.dependencies[f.core] };
+  delete docs.dependencies[f.core];
+  assert.throws(() => deploymentPlan(f.website, f.manifests, target), /COHORT_MISMATCH/);
+});
+
+test('post-install resolution rejects a different compatible version only nested under Docs', async t => {
+  const f = reviewedPair(t), execute = f.hooks.execute;
+  await buildPublishedDocs(f.options, f.hooks);
+  f.calls.length = 0;
+  f.hooks.execute = async (command, args, options) => {
+    await execute(command, args, options);
+    if (args.includes('--frozen-lockfile')) {
+      const nested = path.join(options.cwd, 'node_modules', f.docs, 'node_modules', f.core);
+      fs.mkdirSync(nested, { recursive: true });
+      const p = { ...f.metadata.get(f.core), version: '2.0.2' };
+      fs.writeFileSync(path.join(nested, 'package.json'), JSON.stringify(p));
+      fs.mkdirSync(path.dirname(path.join(nested, p.main)), { recursive: true });
+      fs.writeFileSync(path.join(nested, p.main), '// wrong nested patch');
+    }
+  };
+  await assert.rejects(buildPublishedDocs(f.options, f.hooks), /Installed package version differs: @farmfe\/core/);
+  assert.deepEqual(f.calls.map(call => call.command), ['corepack', 'corepack']);
 });
 
 test('third-party selectors reject source protocols, aliases, tags and malformed prereleases', async t => {

@@ -60,6 +60,32 @@ function registrySelector(value) {
   if (typeof value !== 'string' || value.length > 512 || !registryRange.test(value)) fail('REGISTRY_ONLY', 'Dependency must use a public registry semver selector');
 }
 
+// Docs 2.0.0 ships these two bounded patch selectors. A compatible
+// selector is not a resolution: the reviewed lock still selects one exact
+// version and integrity, which pnpm must also use on the transitive edge.
+const docsPatchDependencies = new Map([
+  ['@farmfe/core', '~2.0.1'],
+  ['@farmfe/plugin-react', '~2.0.0']
+]);
+
+function reviewedDocsPatch(pkg, field, dependency, selector, version) {
+  if (pkg.name !== '@farmfe/docs' || pkg.version !== '2.0.0' || field !== 'dependencies' ||
+      selector !== docsPatchDependencies.get(dependency) || !selector) return false;
+  const floor = exact.exec(selector.slice(1));
+  const selected = exact.exec(version ?? '');
+  return selected && selected[1] === floor[1] && selected[2] === floor[2] && BigInt(selected[3]) >= BigInt(floor[3]);
+}
+
+function reviewedDocsOverrides(selected) {
+  const docs = selected.get('@farmfe/docs');
+  if (!docs) return {};
+  return Object.fromEntries([...docsPatchDependencies].flatMap(([dependency]) => {
+    const version = selected.get(dependency)?.version;
+    return reviewedDocsPatch(docs, 'dependencies', dependency, docs.dependencies?.[dependency], version)
+      ? [[`${docs.name}@${docs.version}>${dependency}`, version]] : [];
+  }));
+}
+
 export function deploymentPlan(website, manifests, target) {
   const direct = { ...website.dependencies, ...website.devDependencies };
   const queue = Object.keys(direct).filter(name => name.startsWith('@farmfe/'));
@@ -76,7 +102,7 @@ export function deploymentPlan(website, manifests, target) {
         const child = manifests.get(dependency);
         if (!child) fail('UNKNOWN_FARM_DEPENDENCY', `${name} -> ${dependency}`);
         if (child.os && !dependency.endsWith('-' + target)) continue;
-        if (!range.startsWith('workspace:') && range !== child.version) fail('COHORT_MISMATCH', `${name} -> ${dependency}`);
+        if (!range.startsWith('workspace:') && range !== child.version && !reviewedDocsPatch(pkg, field, dependency, range, child.version)) fail('COHORT_MISMATCH', `${name} -> ${dependency}`);
         queue.push(dependency);
       }
     }
@@ -92,7 +118,9 @@ export function deploymentPlan(website, manifests, target) {
   // Native packages are mandatory here: package-manager optional skipping cannot
   // silently turn an incomplete publication into a source build.
   const dependencies = { ...direct, ...Object.fromEntries([...selected].map(([name, pkg]) => [name, pkg.version])) };
-  return { target, selected, manifests, manifest: { name: 'farm-docs-published-consumer', version: '0.0.0', private: true, type: 'module', packageManager: 'pnpm@9.4.0', dependencies } };
+  const overrides = reviewedDocsOverrides(selected);
+  return { target, selected, manifests, manifest: { name: 'farm-docs-published-consumer', version: '0.0.0', private: true, type: 'module', packageManager: 'pnpm@9.4.0', dependencies,
+    ...(Object.keys(overrides).length ? { pnpm: { overrides } } : {}) } };
 }
 
 // The committed deployment lock is independent of the workspace release train.
@@ -147,7 +175,13 @@ export async function preflight(plan, getMetadata = publicMetadata) {
       assert.deepEqual(actual.map(([name]) => name).sort(), expected.map(([name]) => name).sort(), `Published ${field} changed: ${name}`);
       for (const [dependency, range] of Object.entries(meta[field] ?? {})) {
         registrySelector(range);
-        if (dependency.startsWith('@farmfe/') && range !== plan.manifests.get(dependency)?.version) fail('COHORT_MISMATCH', `${name} -> ${dependency}`);
+        const version = plan.manifests.get(dependency)?.version;
+        const sourceRange = local[field]?.[dependency];
+        const reviewedSource = reviewedDocsPatch(local, field, dependency, sourceRange, version);
+        if (dependency.startsWith('@farmfe/') && (range !== version || reviewedSource) &&
+            !(reviewedSource && range === sourceRange)) {
+          fail('COHORT_MISMATCH', `${name} -> ${dependency}`);
+        }
       }
     }
     for (const key of ['preinstall', 'install', 'postinstall', 'prepare']) {
@@ -315,7 +349,18 @@ export async function buildPublishedDocs({ root = repository, phase = 'build', t
     assertRegistryLock(lock);
     for (const pkg of packages) if (!lock.includes(pkg.integrity)) fail('LOCK_INTEGRITY_MISMATCH', pkg.name);
     await run('corepack', ['pnpm', 'install', '--frozen-lockfile', '--ignore-scripts', '--ignore-workspace'], options);
-    const resolved = await verifyInstalledDocsPackages(consumer, { repository: root, env, packages: packages.map(pkg => ({ ...pkg, specifier: plan.selected.get(pkg.name).exports?.['./package.json'] ? pkg.name + '/package.json' : pkg.name })) });
+    const expected = packages.map(pkg => ({ ...pkg, specifier: plan.selected.get(pkg.name).exports?.['./package.json'] ? pkg.name + '/package.json' : pkg.name }));
+    const resolved = await verifyInstalledDocsPackages(consumer, { repository: root, env, packages: expected });
+    const overrides = plan.manifest.pnpm?.overrides ?? {};
+    if (Object.keys(overrides).length) {
+      // Check resolution from the real installed Docs package, not only the
+      // consumer root, where a direct pin could hide a second nested version.
+      const owner = expected.find(pkg => pkg.name === '@farmfe/docs');
+      const children = expected.filter(pkg => Object.hasOwn(overrides, `${owner.name}@${owner.version}>${pkg.name}`));
+      assert.equal(children.length, Object.keys(overrides).length);
+      await verifyInstalledDocsPackages(consumer, { repository: root, env,
+        packages: [owner, ...children.map(pkg => ({ ...pkg, from: owner.name }))] });
+    }
     for (const pkg of resolved.packages) {
       const local = plan.selected.get(pkg.name);
       if (local.os) {

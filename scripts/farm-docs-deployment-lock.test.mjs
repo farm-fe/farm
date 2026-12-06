@@ -11,13 +11,13 @@ const metadata = new Map(lock.packages.map(pkg=>[pkg.name,pkg]));
 test('deployment pins remain independent of newer workspace versions on all verified targets', async()=>{
   for (const target of ['linux-x64-gnu','darwin-arm64','win32-x64-msvc']) {
     const plan = lockedDeploymentPlan(website,lock,target);
-    assert.equal(plan.selected.get('@farmfe/docs').version,'0.0.1');
-    assert.equal(plan.selected.get('@farmfe/core').version,'2.0.0');
+    assert.equal(plan.selected.get('@farmfe/docs').version,'2.0.0');
+    assert.equal(plan.selected.get('@farmfe/core').version,'2.0.1');
     assert.equal(plan.selected.size,29);
     for(const pkg of plan.selected.values()) if(pkg.os) assert.ok(pkg.name.endsWith('-'+target));
     const verified = await preflight(plan, async name=>clone(metadata.get(name)));
     assert.equal(verified.length,29);
-    assert.doesNotMatch(JSON.stringify(plan.manifest),/workspace:|latest|overrides|patches/);
+    assert.doesNotMatch(JSON.stringify(plan.manifest),/workspace:|latest|patches/);
   }
 });
 test('changed website dependency intent requires a separately reviewed lock refresh',()=>{
@@ -40,7 +40,7 @@ test('missing native, duplicate lock entries and unverified targets fail closed'
 });
 test('registry mutation, native metadata, install scripts and cohort changes stay forbidden',async()=>{
   const plan=lockedDeploymentPlan(website,lock,'linux-x64-gnu');
-  for(const mutate of [p=>p.dist.integrity='sha512-'+Buffer.alloc(64).toString('base64'),p=>p.dist.tarball='https://elsewhere.invalid/x.tgz',p=>p.scripts={install:'false'},p=>p.dependencies['@farmfe/core']='2.0.1',p=>p.version='0.0.2']) {
+  for(const mutate of [p=>p.dist.integrity='sha512-'+Buffer.alloc(64).toString('base64'),p=>p.dist.tarball='https://elsewhere.invalid/x.tgz',p=>p.scripts={install:'false'},p=>p.dependencies['@farmfe/core']='^2.0.1',p=>p.version='0.0.2']) {
     await assert.rejects(preflight(plan,async name=>{const p=clone(metadata.get(name));if(name==='@farmfe/docs')mutate(p);return p;}));
   }
   await assert.rejects(preflight(plan,async name=>{const p=clone(metadata.get(name));if(name==='@farmfe/core-linux-x64-gnu')p.cpu=['arm64'];return p;}),/platform metadata/);
