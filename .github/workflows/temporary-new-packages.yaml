@@ -1,16 +1,17 @@
 name: Temporary manual new npm packages
-run-name: ${{ inputs.publication == 'docs-2.0.0' && 'Manual Docs pair 2.0.0' || 'Temporary manual new npm packages' }}
+run-name: ${{ inputs.publication == 'docs-latest' && 'Promote Docs 2.0.0 latest' || inputs.publication == 'docs-2.0.0' && 'Manual Docs pair 2.0.0' || 'Temporary manual new npm packages' }}
 on:
   workflow_dispatch:
     inputs:
       publication:
-        description: Choose the existing new-name bootstrap or the original Docs 2.0.0 pair
+        description: Choose new-name bootstrap, Docs staging, or Docs latest promotion
         type: choice
         required: true
         default: new-names
         options:
           - new-names
           - docs-2.0.0
+          - docs-latest
       producer_run:
         description: Successful first run of the Docs pair producer (Docs mode only)
         type: string
@@ -70,7 +71,7 @@ jobs:
           artifact-ids: 13834104358
           merge-multiple: true
           path: release-candidate
-      - name: Verify the original producer and publish the selected fixed scope
+      - name: Verify evidence and execute the selected fixed npm scope
         timeout-minutes: 75
         env:
           GH_TOKEN: ${{ github.token }}
