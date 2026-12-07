@@ -876,9 +876,9 @@ class VueLatestRecovery(unittest.TestCase):
         self.tags[module.VUE_ORDER[0]] = module.VUE_VERSION
         self.writer = mock.Mock()
         self.writer.promote_vue_latest.side_effect = self.set_latest
-        self.registry = SimpleNamespace(reader=SimpleNamespace(json=self.packument))
+        self.registry = SimpleNamespace(reader=SimpleNamespace(json=self.package_metadata))
 
-    def packument(self, url):
+    def package_metadata(self, url):
         name = urllib.parse.unquote(url.split('/')[-1])
         row = self.proof[name]
         return {'name': name, 'dist-tags': {'latest': self.tags[name], 'farm-release-0.0.2': module.VUE_VERSION},
