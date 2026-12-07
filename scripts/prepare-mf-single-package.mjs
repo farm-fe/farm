@@ -217,7 +217,14 @@ function expectedManifest() {
 export function readMfBundleForTest(directory, receiptDirectory) {
   const receipt = JSON.parse(regular(receiptDirectory, 'receipt.json'));
   const identity = buildIdentity(directory);
-  for (const [key, value] of Object.entries(identity)) assert.deepEqual(receipt[key], value);
+  for (const [key, value] of Object.entries(identity)) {
+    if (key === 'run') {
+      assert.deepEqual(receipt.run, value,
+        'MF bundle and consumer must share a workflow run and attempt. In GitHub Actions, choose Re-run all jobs so the native builds, bundle and consumer tests run together.');
+    } else {
+      assert.deepEqual(receipt[key], value);
+    }
+  }
   assert.equal(receipt.name, owner);
   assert.equal(receipt.version, version);
   assert.equal(receipt.published, false);
