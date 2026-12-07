@@ -862,5 +862,84 @@ class DocsLatestPromotion(unittest.TestCase):
                          ['verified', 'update-attempted'])
 
 
+class VueLatestRecovery(unittest.TestCase):
+    def setUp(self):
+        self.folder = tempfile.TemporaryDirectory()
+        self.addCleanup(self.folder.cleanup)
+        self.output = Path(self.folder.name) / 'report.json'
+        self.proof = {name: {'name': name, 'version': module.VUE_VERSION,
+                             'integrity': 'sha512-' + base64.b64encode(hashlib.sha512(name.encode()).digest()).decode(),
+                             'registryBytesVerified': True, 'registryMetadataVerified': True,
+                             'publishOutcome': {'accepted': True}, 'outcomeUncertain': False}
+                      for name in module.VUE_ORDER}
+        self.tags = {name: '0.0.1' for name in module.VUE_ORDER}
+        self.tags[module.VUE_ORDER[0]] = module.VUE_VERSION
+        self.writer = mock.Mock()
+        self.writer.promote_vue_latest.side_effect = self.set_latest
+        self.registry = SimpleNamespace(reader=SimpleNamespace(json=self.packument))
+
+    def packument(self, url):
+        name = urllib.parse.unquote(url.split('/')[-1])
+        row = self.proof[name]
+        return {'name': name, 'dist-tags': {'latest': self.tags[name], 'farm-release-0.0.2': module.VUE_VERSION},
+                'versions': {module.VUE_VERSION: {'name': name, 'version': module.VUE_VERSION,
+                                                'dist': {'integrity': row['integrity']}}}}
+
+    def set_latest(self, name):
+        self.tags[name] = module.VUE_VERSION
+
+    def run_recovery(self):
+        return module.promote_vue_cohort(self.output, 'synthetic-token', self.proof, registry=self.registry,
+                                        make_writer=lambda *_: self.writer, sleep=lambda _: None)
+
+    def test_exact_recovery_skips_already_updated_and_main_is_last(self):
+        self.assertTrue(self.run_recovery()['success'])
+        self.assertEqual(self.writer.promote_vue_latest.call_args_list, [mock.call(n) for n in module.VUE_ORDER[1:]])
+        self.writer.publish.assert_not_called()
+        self.assertTrue(all(row['uploadAttempted'] is False for row in json.loads(self.output.read_text())['packages']))
+
+    def test_newer_tag_or_wrong_integrity_rejects_entire_cohort_before_write(self):
+        self.tags[module.VUE_MAIN] = '0.0.3'
+        with self.assertRaisesRegex(ValueError, 'never downgrade'):
+            self.run_recovery()
+        self.tags[module.VUE_MAIN] = '0.0.1'
+        real = self.registry.reader.json
+        def substituted(url):
+            doc = real(url)
+            if doc['name'] == module.VUE_MAIN:
+                doc['versions'][module.VUE_VERSION]['dist']['integrity'] = 'sha512-substituted'
+            return doc
+        self.registry.reader.json = substituted
+        with self.assertRaisesRegex(ValueError, 'never downgrade'):
+            self.run_recovery()
+        self.writer.promote_vue_latest.assert_not_called()
+
+    def test_missing_readback_stops_before_main(self):
+        self.writer.promote_vue_latest.side_effect = None
+        with self.assertRaisesRegex(ValueError, 'stop before next'):
+            self.run_recovery()
+        self.writer.promote_vue_latest.assert_called_once_with(module.VUE_ORDER[1])
+        self.assertFalse(json.loads(self.output.read_text())['success'])
+
+    def test_result_artifact_digest_and_each_original_upload_are_required(self):
+        def payload():
+            content = {'kind': 'npm-package-publication-results', 'runId': module.VUE_RELEASE_RUN, 'attempt': 1,
+                       'sourceSHA': module.VUE_RELEASE_SOURCE, 'packages': list(self.proof.values())}
+            result = io.BytesIO()
+            with zipfile.ZipFile(result, 'w') as archive:
+                archive.writestr('results.json', json.dumps(content))
+            return result.getvalue()
+        body = payload()
+        with self.assertRaisesRegex(ValueError, 'artifact differs'):
+            module.read_vue_release_proof(body)
+        with mock.patch.object(module, 'VUE_RELEASE_DIGEST', hashlib.sha256(body).hexdigest()):
+            self.assertEqual(module.read_vue_release_proof(body), self.proof)
+        self.proof[module.VUE_MAIN]['publishOutcome']['accepted'] = False
+        body = payload()
+        with mock.patch.object(module, 'VUE_RELEASE_DIGEST', hashlib.sha256(body).hexdigest()):
+            with self.assertRaisesRegex(ValueError, 'original upload'):
+                module.read_vue_release_proof(body)
+
+
 if __name__ == '__main__':
     unittest.main()

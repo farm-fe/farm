@@ -804,6 +804,46 @@ class Contracts(unittest.TestCase):
         writer.command.assert_called_once()
         self.assertIn('dist-tag', writer.command.call_args.args[0])
 
+    def test_tag_token_is_used_only_for_explicit_oidc_denial_and_never_in_argv(self):
+        versions = [{'name': 'a', 'version': '1.0.0'}] * 3
+        writer, reader = self.registry(versions, [])
+        writer._tag_token = 'fixture-maintainer-token'
+        row = {'kind': 'npm', 'name': 'a', 'version': '2.0.0'}
+        with tempfile.TemporaryDirectory() as directory:
+            writer._npm = ('node', '/fixed/npm', {'HOME': directory, 'ACTIONS_ID_TOKEN_REQUEST_TOKEN': 'oidc'})
+            writer.command = mock.Mock(side_effect=[
+                SimpleNamespace(returncode=1, stderr='npm error code E403'),
+                SimpleNamespace(returncode=0)])
+            self.assertEqual(writer.promote_latest(row), 'submitted')
+            self.assertEqual(reader.json.call_count, 3)
+            oidc, fallback = writer.command.call_args_list
+            self.assertEqual(oidc.args, fallback.args)
+            self.assertIn('dist-tag', fallback.args[0])
+            self.assertNotIn('FARM_RELEASE_TAG_TOKEN', oidc.kwargs['env'])
+            self.assertNotIn('ACTIONS_ID_TOKEN_REQUEST_TOKEN', fallback.kwargs['env'])
+            self.assertEqual(fallback.kwargs['env']['FARM_RELEASE_TAG_TOKEN'], 'fixture-maintainer-token')
+            self.assertNotIn('fixture-maintainer-token', repr(fallback.args))
+            config = Path(fallback.kwargs['env']['NPM_CONFIG_USERCONFIG']).read_text()
+            self.assertIn('//registry.npmjs.org/:_authToken=${FARM_RELEASE_TAG_TOKEN}', config)
+            self.assertNotIn('fixture-maintainer-token', config)
+
+    def test_tag_token_never_retries_ambiguous_write_or_downgrades(self):
+        row = {'kind': 'npm', 'name': 'a', 'version': '2.0.0'}
+        for registry_code, newer, expected in [('E503', False, None), ('E403', True, 'retained')]:
+            with self.subTest(code=registry_code):
+                older = {'name': 'a', 'version': '1.0.0'}
+                writer, _ = self.registry([older, older, {'name': 'a', 'version': '3.0.0' if newer else '1.0.0'}], [])
+                writer._tag_token = 'fixture-only'
+                with tempfile.TemporaryDirectory() as directory:
+                    writer._npm = ('node', '/fixed/npm', {'HOME': directory})
+                    writer.command = mock.Mock(return_value=SimpleNamespace(returncode=1, stderr='npm error code ' + registry_code))
+                    if expected is None:
+                        with self.assertRaises(module.NpmCommandFailure):
+                            writer.promote_latest(row)
+                    else:
+                        self.assertEqual(writer.promote_latest(row), expected)
+                    writer.command.assert_called_once()
+
     def test_latest_visibility_is_fresh_read_only_and_accepts_newer_versions(self):
         missing = urllib.error.HTTPError('https://registry.npmjs.org/a/latest', 404, 'missing', {}, None)
         writer, reader = self.registry([missing] + [{'name': 'a', 'version': version} for version in

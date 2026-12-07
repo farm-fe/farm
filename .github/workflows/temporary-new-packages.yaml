@@ -1,10 +1,10 @@
 name: Temporary manual new npm packages
-run-name: ${{ inputs.publication == 'docs-latest' && 'Promote Docs 2.0.0 latest' || inputs.publication == 'docs-2.0.0' && 'Manual Docs pair 2.0.0' || 'Temporary manual new npm packages' }}
+run-name: ${{ inputs.publication == 'vue-jsx-latest' && 'Promote Vue JSX 0.0.2 latest' || inputs.publication == 'docs-latest' && 'Promote Docs 2.0.0 latest' || inputs.publication == 'docs-2.0.0' && 'Manual Docs pair 2.0.0' || 'Temporary manual new npm packages' }}
 on:
   workflow_dispatch:
     inputs:
       publication:
-        description: Choose new-name bootstrap, Docs staging, or Docs latest promotion
+        description: Choose new-name bootstrap, Docs staging, or reviewed latest promotion
         type: choice
         required: true
         default: new-names
@@ -12,6 +12,7 @@ on:
           - new-names
           - docs-2.0.0
           - docs-latest
+          - vue-jsx-latest
       producer_run:
         description: Successful first run of the Docs pair producer (Docs mode only)
         type: string

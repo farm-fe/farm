@@ -1,6 +1,6 @@
 """Temporary manual publication of fixed new npm names or the frozen Docs pair.
 
-Never repacks or creates a GitHub release. Latest promotion is explicit and Docs-only.
+Never repacks or creates a GitHub release. Latest promotion is explicit and limited to reviewed packages.
 """
 # cspell:words npmjs USERCONFIG GLOBALCONFIG readback NOSYSTEM
 import argparse
@@ -52,6 +52,14 @@ DOCS_PRODUCER = '.github/workflows/docs-pair-bootstrap.yaml'
 DOCS_TAG = 'farm-docs-bootstrap'
 DOCS_TARS = {name: name.replace('@', '').replace('/', '-') + '-2.0.0.tgz' for name in docs.ORDER}
 REGISTRY = 'https://registry.npmjs.org'
+VUE_LATEST_MODE = 'vue-jsx-latest'
+VUE_VERSION = '0.0.2'
+VUE_MAIN = '@farmfe/plugin-vue-jsx'
+VUE_ORDER = tuple(VUE_MAIN + '-' + platform for platform in VUE_PLATFORMS) + (VUE_MAIN,)
+VUE_RELEASE_RUN = 47773623983
+VUE_RELEASE_SOURCE = 'f16c6c2f41e38263ec6959d1d335d2f6413154a6'
+VUE_RELEASE_ARTIFACT = 16040513063
+VUE_RELEASE_DIGEST = '9c47acacc825a4b13b5760740b80644f1a7fae7f3c98197e295b039eb750f497'
 
 
 class OriginalProducerVerifier(entry.ReleaseVerifier):
@@ -172,12 +180,25 @@ class NewPackageWriter:
 
     def promote_docs_latest(self, name):
         check(name in docs.ORDER, 'Only the reviewed Docs pair is eligible')
-        result = subprocess.run([self.node, self.cli, 'dist-tag', 'add',
-                                 name + '@' + docs.VERSION, 'latest', '--registry=' + REGISTRY,
-                                 '--fetch-retries=0', '--ignore-scripts'],
-                                env={**self.env, 'NODE_AUTH_TOKEN': self.token}, cwd=self.scratch.name,
-                                capture_output=True, timeout=120)
-        check(result.returncode == 0, 'Docs latest update not confirmed')
+        self._promote_latest(name, docs.VERSION)
+
+    def promote_vue_latest(self, name):
+        check(name in VUE_ORDER, 'Only the reviewed Vue JSX cohort is eligible')
+        self._promote_latest(name, VUE_VERSION)
+
+    def _promote_latest(self, name, version):
+        row = {'name': name, 'version': version}
+        try:
+            result = subprocess.run([self.node, self.cli, 'dist-tag', 'add',
+                                     name + '@' + version, 'latest', '--registry=' + REGISTRY,
+                                     '--fetch-retries=0', '--ignore-scripts'],
+                                    env={**self.env, 'NODE_AUTH_TOKEN': self.token}, cwd=self.scratch.name,
+                                    capture_output=True, timeout=120)
+        except subprocess.TimeoutExpired as error:
+            raise publisher.npm_failure('dist-tag', row, timed_out=True, stdout=error.output, stderr=error.stderr) from None
+        if result.returncode:
+            raise publisher.npm_failure('dist-tag', row, code=result.returncode,
+                                        stdout=result.stdout, stderr=result.stderr)
 
 
     def install_docs(self, rows, archives, *, midpoint):
@@ -554,6 +575,116 @@ def promote_docs_pair(environment, output, token, *, verify=None, git=None, get=
         writer.close()
 
 
+def read_vue_release_proof(body):
+    check(0 < len(body) < 1024 * 1024 and hashlib.sha256(body).hexdigest() == VUE_RELEASE_DIGEST,
+          'Reviewed Vue JSX artifact differs')
+    with zipfile.ZipFile(io.BytesIO(body)) as archive:
+        items = archive.infolist()
+        check(len(items) == 1 and items[0].filename == 'results.json'
+              and stat.S_IFMT(items[0].external_attr >> 16) in (0, stat.S_IFREG)
+              and 0 < items[0].file_size < 1024 * 1024, 'Unexpected Vue JSX artifact contents')
+        report = json.loads(archive.read(items[0]), object_pairs_hook=publisher.npm_tarball.unique_object)
+    check(report.get('kind') == 'npm-package-publication-results' and report.get('runId') == VUE_RELEASE_RUN
+          and report.get('sourceSHA') == VUE_RELEASE_SOURCE and report.get('attempt') == 1,
+          'Original Vue JSX publication report identity differs')
+    selected = [row for row in report['packages'] if row.get('name') in VUE_ORDER]
+    check(len(selected) == len(VUE_ORDER) and {row['name'] for row in selected} == set(VUE_ORDER),
+          'Reviewed Vue JSX cohort differs')
+    for row in selected:
+        check(row.get('version') == VUE_VERSION and row.get('publishOutcome', {}).get('accepted') is True
+              and row.get('registryBytesVerified') is True and row.get('registryMetadataVerified') is True
+              and row.get('outcomeUncertain') is False and docs.integrity(row.get('integrity')),
+              'Vue JSX requires completed original upload and verified public bytes')
+    return {row['name']: row for row in selected}
+
+
+def vue_latest_report():
+    return {'kind': 'vue-jsx-latest-promotion', 'sourceRun': VUE_RELEASE_RUN, 'sourceAttempt': 1,
+            'sourceArtifact': VUE_RELEASE_ARTIFACT, 'complete': False, 'success': False,
+            'packages': [{'name': name, 'version': VUE_VERSION, 'status': 'not-attempted',
+                          'uploadAttempted': False} for name in VUE_ORDER]}
+
+
+def promote_vue_cohort(output, token, proof, *, registry=None, make_writer=NewPackageWriter, sleep=time.sleep):
+    registry = registry or best.selector.Registry()
+    stage_tag = 'farm-release-' + VUE_VERSION
+    report = vue_latest_report()
+
+    def save():
+        best.write_report(output, report)
+
+    def latest(name):
+        data = registry.reader.json(REGISTRY + '/' + urllib.parse.quote(name, safe=''))
+        tags = data.get('dist-tags')
+        v = data.get('versions', {}).get(VUE_VERSION, {})
+        check(data.get('name') == name and isinstance(tags, dict) and tags.get(stage_tag) == VUE_VERSION
+              and v.get('name') == name and v.get('version') == VUE_VERSION
+              and v.get('dist', {}).get('integrity') == proof[name]['integrity']
+              and tags.get('latest') in ('0.0.1', VUE_VERSION),
+              'Unexpected Vue JSX version, bytes or tag state; never downgrade')
+        return tags['latest']
+
+    save()
+    # Verify the *entire* cohort before allowing any mutation, then recheck each
+    # latest just before writing; the public registry has no CAS for npm tags.
+    for name in VUE_ORDER:
+        latest(name)
+    writer = make_writer(token, output.parent)
+    try:
+        for result in report['packages']:
+            name = result['name']
+            if name == VUE_MAIN:
+                check(all(latest(platform) == VUE_VERSION for platform in VUE_ORDER[:-1]),
+                      'Vue JSX platform tags must be verified before the main package')
+            if latest(name) != VUE_VERSION:
+                result['status'] = 'update-attempted'
+                save()
+                try:
+                    writer.promote_vue_latest(name)
+                except publisher.NpmCommandFailure as error:
+                    result['error'] = str(error)
+                    save()
+                    raise
+                for delay in (1, 2, 4, 8, 0):
+                    if latest(name) == VUE_VERSION:
+                        break
+                    check(delay, 'Vue JSX latest not yet visible; stop before next package')
+                    sleep(delay)
+            result['status'] = 'verified'
+            save()
+        check(all(latest(name) == VUE_VERSION for name in VUE_ORDER), 'Final Vue JSX cohort read-back differs')
+        report.update(complete=True, success=True)
+        save()
+        return report
+    finally:
+        writer.close()
+
+
+def promote_vue_from_actions(environment, output, token):
+    check(not any(environment.get(key) for key in ('DOCS_PRODUCER_RUN', 'DOCS_ARTIFACT_ID', 'DOCS_ARTIFACT_SHA256')),
+          'Vue JSX recovery accepts no caller-supplied artifact inputs')
+    transport = entry.evidence.transport_module.GitHubReadOnly(
+        'farm-fe/farm', environment.get('GH_TOKEN', ''), environment=environment, allow_archive=True)
+    def git():
+        return subprocess.check_output(['git', 'rev-parse', 'HEAD', 'HEAD^{tree}'],
+            text=True, timeout=10, env={'PATH': os.defpath, 'GIT_CONFIG_NOSYSTEM': '1',
+            'GIT_CONFIG_GLOBAL': '/dev/null', 'GIT_TERMINAL_PROMPT': '0'}).splitlines()
+    verify_docs_source(environment, git, transport.get)
+    artifact = transport.get(f'/actions/artifacts/{VUE_RELEASE_ARTIFACT}')
+    origin = artifact.get('workflow_run', {})
+    check(artifact.get('id') == VUE_RELEASE_ARTIFACT and artifact.get('expired') is False
+          and artifact.get('digest') == 'sha256:' + VUE_RELEASE_DIGEST
+          and artifact.get('name') == f'npm-publication-results-{VUE_RELEASE_RUN}-1'
+          and type(artifact.get('size_in_bytes')) is int and 0 < artifact['size_in_bytes'] < 1024 * 1024
+          and origin.get('id') == VUE_RELEASE_RUN and origin.get('head_sha') == VUE_RELEASE_SOURCE
+          and origin.get('head_branch') == 'main'
+          and origin.get('repository_id') == origin.get('head_repository_id') == 507542208,
+          'Actions did not return the reviewed Vue JSX report')
+    body = transport.archive(VUE_RELEASE_ARTIFACT)
+    check(len(body) == artifact['size_in_bytes'], 'Vue JSX report size differs')
+    return promote_vue_cohort(output, token, read_vue_release_proof(body))
+
+
 def main():
     token = os.environ.pop('NPM_BYPASS_2FA_TOKEN', None)
     parser = argparse.ArgumentParser(); parser.add_argument('--candidate', required=True); parser.add_argument('--output', required=True)
@@ -566,9 +697,14 @@ def main():
         best.write_report(output, initial)
     elif mode == DOCS_MODE:
         best.write_report(output, docs_pair_report())
+    elif mode == VUE_LATEST_MODE:
+        best.write_report(output, vue_latest_report())
     try:
         check(os.environ.get('CONFIRM_PUBLICATION') == 'true', 'Explicit workflow confirmation required')
         check(isinstance(token, str) and token, 'Bypass token missing')
+        if mode == VUE_LATEST_MODE:
+            with best.Deadline(seconds=25 * 60).guard():
+                return 0 if promote_vue_from_actions(os.environ, output, token)['success'] else 1
         if mode == 'docs-latest':
             with best.Deadline(seconds=15 * 60).guard():
                 return 0 if promote_docs_pair(os.environ, output, token)['success'] else 1
