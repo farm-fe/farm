@@ -99,13 +99,23 @@ PR provenance or a successful binary baseline. Under the lock, revalidate retain
 registry versions and the frozen plan; preflight every selected version for
 absence or exact matching frozen bytes before the first upload.
 
-A transaction freezes its original selected set and archives. Partial completion
-never causes it to regenerate already selected bytes from a fresh registry query.
-Retry uses the original producer attempt, source, manifest, archive hashes and
-per-package state; matching published bytes are accepted, conflicting bytes fail.
-Missing or expired frozen archives after possible publication are a blocker.
-The full-family checkpoint labels retained registry members as registry evidence,
-without inventing a source SHA or producer run for those historical bytes.
+A transaction freezes its original selected set and archives. Rerunning the
+publisher job is read-only with respect to npm: it preserves the producer identity
+but rejects uploads, because an earlier submission could still be processing.
+Manual dispatch is also verification-only.
+
+After a partial publication, keep every attempt's per-package result and check the
+exact versions on the public registry. Treat a version as eligible for a new
+release only when its exact registry lookup returns 404 and the history check
+finds no possible earlier submission. An explicit, recorded authentication
+rejection is different from a timeout or unknown outcome; fix the authorization
+first. Do not waive a history failure or retry an unresolved submission.
+
+A new trusted main push evaluates the fixed source and builds only the selected
+missing versions and their preparation dependencies. It retains existing public
+versions without re-uploading them. The full-family checkpoint labels those
+retained versions as registry evidence, without attributing them to the new
+producer.
 
 For the old #2330 squash failure, first establish that the source gate failed
 before any freeze/upload. A later main commit containing this control fix may
