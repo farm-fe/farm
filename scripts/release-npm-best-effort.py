@@ -537,6 +537,7 @@ def write_report(path, report):
 
 def main():
     oidc = publisher.detach_oidc_credentials(os.environ)
+    tag_token = os.environ.pop('NPM_BYPASS_2FA_TOKEN', None)
     parser = argparse.ArgumentParser()
     parser.add_argument('--candidate', required=True)
     parser.add_argument('--output')
@@ -578,7 +579,8 @@ def main():
             deadline.end = min(deadline.end, float(os.environ['FARM_PUBLICATION_DEADLINE']))
         with deadline.guard():
             authorize(manifest, directory, os.environ)
-            with publisher.RegistryWriter({**os.environ, **oidc}, directory / 'archives', run_command=deadline.command) as registry:
+            with publisher.RegistryWriter({**os.environ, **oidc}, directory / 'archives',
+                                          run_command=deadline.command, tag_token=tag_token) as registry:
                 if manifest.get('selectionPolicy') == 'registry-exact-version-v2':
                     registry.reader = selector.ExactRegistryReadOnly(environment=os.environ)
                     registry.observe = selector.Registry(registry.reader).lookup

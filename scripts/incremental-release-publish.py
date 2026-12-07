@@ -171,8 +171,9 @@ def validate_npm_archives(manifest, directory):
 
 
 class RegistryWriter:
-    def __init__(self, environment, directory, run_command=subprocess.run):
+    def __init__(self, environment, directory, run_command=subprocess.run, *, tag_token=None):
         self.environment, self.directory, self.command = dict(environment), Path(directory), run_command
+        self._tag_token = tag_token
         self.reader = entry.evidence.registry_module.RegistryReadOnly(environment=environment)
         self.node = self.environment.get('FARM_NODE_EXECUTABLE', 'node')
         self._orders, self._npm, self._scratch = {}, None, None
@@ -365,8 +366,24 @@ class RegistryWriter:
         before = self.latest_order(row)
         if before is not None and before >= 0:
             return 'retained'
-        self.npm_command('dist-tag', row, [node, cli, 'dist-tag', 'add', row['name'] + '@' + row['version'], 'latest', '--registry=https://registry.npmjs.org'],
-                              env=env, cwd=env['HOME'], capture_output=True, timeout=120)
+        argv = [node, cli, 'dist-tag', 'add', row['name'] + '@' + row['version'], 'latest', '--registry=https://registry.npmjs.org']
+        try:
+            self.npm_command('dist-tag', row, argv, env=env, cwd=env['HOME'], capture_output=True, timeout=120)
+        except NpmCommandFailure as error:
+            # Publish and dist-tag are separate OIDC permissions. Use the
+            # existing maintenance token only after an explicit OIDC denial;
+            # a timeout or ambiguous write remains read-only reconciliation.
+            if not self._tag_token or error.timed_out or error.npm_codes != ('E403',):
+                raise
+            tag_config = Path(env['HOME']) / 'dist-tag.npmrc'
+            tag_config.write_text('registry=https://registry.npmjs.org/\n//registry.npmjs.org/:_authToken=${FARM_RELEASE_TAG_TOKEN}\n', encoding='utf-8')
+            tag_config.chmod(0o600)
+            tag_env = {key: env[key] for key in ('PATH', 'HOME', 'NPM_CONFIG_GLOBALCONFIG', 'npm_config_cache') if key in env}
+            tag_env.update(NPM_CONFIG_USERCONFIG=str(tag_config), FARM_RELEASE_TAG_TOKEN=self._tag_token, npm_config_logs_max='0')
+            before = self.latest_order(row)
+            if before is not None and before >= 0:
+                return 'retained'
+            self.npm_command('dist-tag', row, argv, env=tag_env, cwd=env['HOME'], capture_output=True, timeout=120)
         return 'submitted'
 
     def latest_visible(self, row):

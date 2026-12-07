@@ -444,6 +444,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           FARM_NODE_EXECUTABLE: ${{ steps.publisher-npm.outputs.node-executable }}
           FARM_EXPLICIT_PUBLICATION: 'true'
+          NPM_BYPASS_2FA_TOKEN: ${{ secrets.NPM_BYPASS_2FA_TOKEN }}
         run: python -B scripts/release-npm-best-effort.py --candidate release-candidate --output publication-results/results.json
       - name: Preserve preparation failure when publication could not start
         if: always()
