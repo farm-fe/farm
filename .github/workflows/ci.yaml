@@ -135,9 +135,45 @@ jobs:
              "native-assembly":{"artifact_id":"${{ needs.check-native-candidate-assembly.outputs.artifact_id }}","artifact_digest":"${{ needs.check-native-candidate-assembly.outputs.artifact_digest }}","run_attempt":"${{ needs.check-native-candidate-assembly.outputs.run_attempt }}"},
              "execution-baseline":{"artifact_id":"${{ needs.execution-baseline.outputs.artifact_id }}","artifact_digest":"${{ needs.execution-baseline.outputs.artifact_digest }}","run_attempt":"${{ needs.execution-baseline.outputs.run_attempt }}"}}
           CI_IMPACT_SCOPE: e2e
-          CI_SHADOW_UPLOADS_LINUX: ${{ toJSON(needs.primary-linux.outputs) }}
-          CI_SHADOW_UPLOADS_MACOS: ${{ toJSON(needs.primary-macos.outputs) }}
-          CI_SHADOW_UPLOADS_WINDOWS: ${{ toJSON(needs.primary-windows.outputs) }}
+          CI_SHADOW_UPLOADS_LINUX: >-
+            {"ts_artifact_id":${{ toJSON(needs.primary-linux.outputs.ts_artifact_id || '') }},
+             "ts_artifact_digest":${{ toJSON(needs.primary-linux.outputs.ts_artifact_digest || '') }},
+             "ts_run_attempt":${{ toJSON(needs.primary-linux.outputs.ts_run_attempt || '') }},
+             "browser_artifact_id":${{ toJSON(needs.primary-linux.outputs.browser_artifact_id || '') }},
+             "browser_artifact_digest":${{ toJSON(needs.primary-linux.outputs.browser_artifact_digest || '') }},
+             "browser_run_attempt":${{ toJSON(needs.primary-linux.outputs.browser_run_attempt || '') }},
+             "ts_shadow_artifact_id":${{ toJSON(needs.primary-linux.outputs.ts_shadow_artifact_id || '') }},
+             "ts_shadow_artifact_digest":${{ toJSON(needs.primary-linux.outputs.ts_shadow_artifact_digest || '') }},
+             "ts_shadow_run_attempt":${{ toJSON(needs.primary-linux.outputs.ts_shadow_run_attempt || '') }},
+             "browser_shadow_artifact_id":${{ toJSON(needs.primary-linux.outputs.browser_shadow_artifact_id || '') }},
+             "browser_shadow_artifact_digest":${{ toJSON(needs.primary-linux.outputs.browser_shadow_artifact_digest || '') }},
+             "browser_shadow_run_attempt":${{ toJSON(needs.primary-linux.outputs.browser_shadow_run_attempt || '') }}}
+          CI_SHADOW_UPLOADS_MACOS: >-
+            {"ts_artifact_id":${{ toJSON(needs.primary-macos.outputs.ts_artifact_id || '') }},
+             "ts_artifact_digest":${{ toJSON(needs.primary-macos.outputs.ts_artifact_digest || '') }},
+             "ts_run_attempt":${{ toJSON(needs.primary-macos.outputs.ts_run_attempt || '') }},
+             "browser_artifact_id":${{ toJSON(needs.primary-macos.outputs.browser_artifact_id || '') }},
+             "browser_artifact_digest":${{ toJSON(needs.primary-macos.outputs.browser_artifact_digest || '') }},
+             "browser_run_attempt":${{ toJSON(needs.primary-macos.outputs.browser_run_attempt || '') }},
+             "ts_shadow_artifact_id":${{ toJSON(needs.primary-macos.outputs.ts_shadow_artifact_id || '') }},
+             "ts_shadow_artifact_digest":${{ toJSON(needs.primary-macos.outputs.ts_shadow_artifact_digest || '') }},
+             "ts_shadow_run_attempt":${{ toJSON(needs.primary-macos.outputs.ts_shadow_run_attempt || '') }},
+             "browser_shadow_artifact_id":${{ toJSON(needs.primary-macos.outputs.browser_shadow_artifact_id || '') }},
+             "browser_shadow_artifact_digest":${{ toJSON(needs.primary-macos.outputs.browser_shadow_artifact_digest || '') }},
+             "browser_shadow_run_attempt":${{ toJSON(needs.primary-macos.outputs.browser_shadow_run_attempt || '') }}}
+          CI_SHADOW_UPLOADS_WINDOWS: >-
+            {"ts_artifact_id":${{ toJSON(needs.primary-windows.outputs.ts_artifact_id || '') }},
+             "ts_artifact_digest":${{ toJSON(needs.primary-windows.outputs.ts_artifact_digest || '') }},
+             "ts_run_attempt":${{ toJSON(needs.primary-windows.outputs.ts_run_attempt || '') }},
+             "browser_artifact_id":${{ toJSON(needs.primary-windows.outputs.browser_artifact_id || '') }},
+             "browser_artifact_digest":${{ toJSON(needs.primary-windows.outputs.browser_artifact_digest || '') }},
+             "browser_run_attempt":${{ toJSON(needs.primary-windows.outputs.browser_run_attempt || '') }},
+             "ts_shadow_artifact_id":${{ toJSON(needs.primary-windows.outputs.ts_shadow_artifact_id || '') }},
+             "ts_shadow_artifact_digest":${{ toJSON(needs.primary-windows.outputs.ts_shadow_artifact_digest || '') }},
+             "ts_shadow_run_attempt":${{ toJSON(needs.primary-windows.outputs.ts_shadow_run_attempt || '') }},
+             "browser_shadow_artifact_id":${{ toJSON(needs.primary-windows.outputs.browser_shadow_artifact_id || '') }},
+             "browser_shadow_artifact_digest":${{ toJSON(needs.primary-windows.outputs.browser_shadow_artifact_digest || '') }},
+             "browser_shadow_run_attempt":${{ toJSON(needs.primary-windows.outputs.browser_shadow_run_attempt || '') }}}
           CI_IMPACT_NEEDS: ${{ toJSON(needs) }}
         run: python scripts/ci-impact-summary.py --plan impact-plan/plan.json --receipts impact-cell-receipts --output impact-summary/summary.json
       - uses: actions/upload-artifact@v4
@@ -520,9 +556,61 @@ jobs:
         if: success()
         env:
           GH_TOKEN: ${{ github.token }}
-          FARM_SUITE_UPLOADS_LINUX: ${{ toJSON(needs.primary-linux.outputs) }}
-          FARM_SUITE_UPLOADS_MACOS: ${{ toJSON(needs.primary-macos.outputs) }}
-          FARM_SUITE_UPLOADS_WINDOWS: ${{ toJSON(needs.primary-windows.outputs) }}
+          # Keep the established suite receipt schema separate from the native candidate cohort.
+          FARM_SUITE_UPLOADS_LINUX: &suite-uploads-linux >-
+            {"native_product_upload":${{ toJSON(needs.primary-linux.outputs.native_product_upload || '') }},
+             "native_shadow_artifact_id":${{ toJSON(needs.primary-linux.outputs.native_shadow_artifact_id || '') }},
+             "native_shadow_artifact_digest":${{ toJSON(needs.primary-linux.outputs.native_shadow_artifact_digest || '') }},
+             "native_shadow_run_attempt":${{ toJSON(needs.primary-linux.outputs.native_shadow_run_attempt || '') }},
+             "native_docs_upload":${{ toJSON(needs.primary-linux.outputs.native_docs_upload || '') }},
+             "ts_artifact_id":${{ toJSON(needs.primary-linux.outputs.ts_artifact_id || '') }},
+             "ts_artifact_digest":${{ toJSON(needs.primary-linux.outputs.ts_artifact_digest || '') }},
+             "ts_run_attempt":${{ toJSON(needs.primary-linux.outputs.ts_run_attempt || '') }},
+             "browser_artifact_id":${{ toJSON(needs.primary-linux.outputs.browser_artifact_id || '') }},
+             "browser_artifact_digest":${{ toJSON(needs.primary-linux.outputs.browser_artifact_digest || '') }},
+             "browser_run_attempt":${{ toJSON(needs.primary-linux.outputs.browser_run_attempt || '') }},
+             "ts_shadow_artifact_id":${{ toJSON(needs.primary-linux.outputs.ts_shadow_artifact_id || '') }},
+             "ts_shadow_artifact_digest":${{ toJSON(needs.primary-linux.outputs.ts_shadow_artifact_digest || '') }},
+             "ts_shadow_run_attempt":${{ toJSON(needs.primary-linux.outputs.ts_shadow_run_attempt || '') }},
+             "browser_shadow_artifact_id":${{ toJSON(needs.primary-linux.outputs.browser_shadow_artifact_id || '') }},
+             "browser_shadow_artifact_digest":${{ toJSON(needs.primary-linux.outputs.browser_shadow_artifact_digest || '') }},
+             "browser_shadow_run_attempt":${{ toJSON(needs.primary-linux.outputs.browser_shadow_run_attempt || '') }}}
+          FARM_SUITE_UPLOADS_MACOS: &suite-uploads-macos >-
+            {"native_product_upload":${{ toJSON(needs.primary-macos.outputs.native_product_upload || '') }},
+             "native_shadow_artifact_id":${{ toJSON(needs.primary-macos.outputs.native_shadow_artifact_id || '') }},
+             "native_shadow_artifact_digest":${{ toJSON(needs.primary-macos.outputs.native_shadow_artifact_digest || '') }},
+             "native_shadow_run_attempt":${{ toJSON(needs.primary-macos.outputs.native_shadow_run_attempt || '') }},
+             "native_docs_upload":${{ toJSON(needs.primary-macos.outputs.native_docs_upload || '') }},
+             "ts_artifact_id":${{ toJSON(needs.primary-macos.outputs.ts_artifact_id || '') }},
+             "ts_artifact_digest":${{ toJSON(needs.primary-macos.outputs.ts_artifact_digest || '') }},
+             "ts_run_attempt":${{ toJSON(needs.primary-macos.outputs.ts_run_attempt || '') }},
+             "browser_artifact_id":${{ toJSON(needs.primary-macos.outputs.browser_artifact_id || '') }},
+             "browser_artifact_digest":${{ toJSON(needs.primary-macos.outputs.browser_artifact_digest || '') }},
+             "browser_run_attempt":${{ toJSON(needs.primary-macos.outputs.browser_run_attempt || '') }},
+             "ts_shadow_artifact_id":${{ toJSON(needs.primary-macos.outputs.ts_shadow_artifact_id || '') }},
+             "ts_shadow_artifact_digest":${{ toJSON(needs.primary-macos.outputs.ts_shadow_artifact_digest || '') }},
+             "ts_shadow_run_attempt":${{ toJSON(needs.primary-macos.outputs.ts_shadow_run_attempt || '') }},
+             "browser_shadow_artifact_id":${{ toJSON(needs.primary-macos.outputs.browser_shadow_artifact_id || '') }},
+             "browser_shadow_artifact_digest":${{ toJSON(needs.primary-macos.outputs.browser_shadow_artifact_digest || '') }},
+             "browser_shadow_run_attempt":${{ toJSON(needs.primary-macos.outputs.browser_shadow_run_attempt || '') }}}
+          FARM_SUITE_UPLOADS_WINDOWS: &suite-uploads-windows >-
+            {"native_product_upload":${{ toJSON(needs.primary-windows.outputs.native_product_upload || '') }},
+             "native_shadow_artifact_id":${{ toJSON(needs.primary-windows.outputs.native_shadow_artifact_id || '') }},
+             "native_shadow_artifact_digest":${{ toJSON(needs.primary-windows.outputs.native_shadow_artifact_digest || '') }},
+             "native_shadow_run_attempt":${{ toJSON(needs.primary-windows.outputs.native_shadow_run_attempt || '') }},
+             "native_docs_upload":${{ toJSON(needs.primary-windows.outputs.native_docs_upload || '') }},
+             "ts_artifact_id":${{ toJSON(needs.primary-windows.outputs.ts_artifact_id || '') }},
+             "ts_artifact_digest":${{ toJSON(needs.primary-windows.outputs.ts_artifact_digest || '') }},
+             "ts_run_attempt":${{ toJSON(needs.primary-windows.outputs.ts_run_attempt || '') }},
+             "browser_artifact_id":${{ toJSON(needs.primary-windows.outputs.browser_artifact_id || '') }},
+             "browser_artifact_digest":${{ toJSON(needs.primary-windows.outputs.browser_artifact_digest || '') }},
+             "browser_run_attempt":${{ toJSON(needs.primary-windows.outputs.browser_run_attempt || '') }},
+             "ts_shadow_artifact_id":${{ toJSON(needs.primary-windows.outputs.ts_shadow_artifact_id || '') }},
+             "ts_shadow_artifact_digest":${{ toJSON(needs.primary-windows.outputs.ts_shadow_artifact_digest || '') }},
+             "ts_shadow_run_attempt":${{ toJSON(needs.primary-windows.outputs.ts_shadow_run_attempt || '') }},
+             "browser_shadow_artifact_id":${{ toJSON(needs.primary-windows.outputs.browser_shadow_artifact_id || '') }},
+             "browser_shadow_artifact_digest":${{ toJSON(needs.primary-windows.outputs.browser_shadow_artifact_digest || '') }},
+             "browser_shadow_run_attempt":${{ toJSON(needs.primary-windows.outputs.browser_shadow_run_attempt || '') }}}
         run: python -B scripts/ci-suite-attempts.py --output ci-baseline-inputs/suites
       - name: Validate complete discovered and executed suite coverage
         if: success()
@@ -701,9 +789,9 @@ jobs:
 
         env:
           GH_TOKEN: ${{ github.token }}
-          FARM_SUITE_UPLOADS_LINUX: ${{ toJSON(needs.primary-linux.outputs) }}
-          FARM_SUITE_UPLOADS_MACOS: ${{ toJSON(needs.primary-macos.outputs) }}
-          FARM_SUITE_UPLOADS_WINDOWS: ${{ toJSON(needs.primary-windows.outputs) }}
+          FARM_SUITE_UPLOADS_LINUX: *suite-uploads-linux
+          FARM_SUITE_UPLOADS_MACOS: *suite-uploads-macos
+          FARM_SUITE_UPLOADS_WINDOWS: *suite-uploads-windows
         run: python -B scripts/ci-suite-attempts.py --output ci-gate-suites
       - name: Validate actual selected suite files and case counts on every platform
 
