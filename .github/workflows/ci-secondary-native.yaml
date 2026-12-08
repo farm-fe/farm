@@ -1,17 +1,33 @@
 name: Fixed secondary native cells
 on:
   workflow_call:
+    inputs:
+      bind_candidate_inputs:
+        type: boolean
+        default: false
     outputs:
+      linux_x64_musl_candidate_native_uploads:
+        value: ${{ jobs.linux_x64_musl.outputs.candidate_native_uploads }}
       linux_x64_musl_product_upload:
         value: ${{ jobs.linux_x64_musl.outputs.product_upload }}
+      darwin_x64_candidate_native_uploads:
+        value: ${{ jobs.darwin_x64.outputs.candidate_native_uploads }}
       darwin_x64_product_upload:
         value: ${{ jobs.darwin_x64.outputs.product_upload }}
+      win32_ia32_msvc_candidate_native_uploads:
+        value: ${{ jobs.win32_ia32_msvc.outputs.candidate_native_uploads }}
       win32_ia32_msvc_product_upload:
         value: ${{ jobs.win32_ia32_msvc.outputs.product_upload }}
+      win32_arm64_msvc_candidate_native_uploads:
+        value: ${{ jobs.win32_arm64_msvc.outputs.candidate_native_uploads }}
       win32_arm64_msvc_product_upload:
         value: ${{ jobs.win32_arm64_msvc.outputs.product_upload }}
+      linux_arm64_musl_candidate_native_uploads:
+        value: ${{ jobs.linux_arm64_musl.outputs.candidate_native_uploads }}
       linux_arm64_musl_product_upload:
         value: ${{ jobs.linux_arm64_musl.outputs.product_upload }}
+      linux_arm64_gnu_candidate_native_uploads:
+        value: ${{ jobs.linux_arm64_gnu.outputs.candidate_native_uploads }}
       linux_arm64_gnu_product_upload:
         value: ${{ jobs.linux_arm64_gnu.outputs.product_upload }}
       linux_x64_musl_artifact_id:
@@ -58,29 +74,35 @@ jobs:
     uses: ./.github/workflows/rust-build-release.yaml
     with:
       platform: linux-x64-musl
+      bind_candidate_inputs: ${{ inputs.bind_candidate_inputs }}
     secrets: inherit
   darwin_x64:
     uses: ./.github/workflows/rust-build-release.yaml
     with:
       platform: darwin-x64
+      bind_candidate_inputs: ${{ inputs.bind_candidate_inputs }}
     secrets: inherit
   win32_ia32_msvc:
     uses: ./.github/workflows/rust-build-release.yaml
     with:
       platform: win32-ia32-msvc
+      bind_candidate_inputs: ${{ inputs.bind_candidate_inputs }}
     secrets: inherit
   win32_arm64_msvc:
     uses: ./.github/workflows/rust-build-release.yaml
     with:
       platform: win32-arm64-msvc
+      bind_candidate_inputs: ${{ inputs.bind_candidate_inputs }}
     secrets: inherit
   linux_arm64_musl:
     uses: ./.github/workflows/rust-build-release.yaml
     with:
       platform: linux-arm64-musl
+      bind_candidate_inputs: ${{ inputs.bind_candidate_inputs }}
     secrets: inherit
   linux_arm64_gnu:
     uses: ./.github/workflows/rust-build-release.yaml
     with:
       platform: linux-arm64-gnu
+      bind_candidate_inputs: ${{ inputs.bind_candidate_inputs }}
     secrets: inherit

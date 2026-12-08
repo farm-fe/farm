@@ -202,6 +202,8 @@ jobs:
           python -B scripts/release-registry-host-tool.test.py
           python -B scripts/release-npm-version-presence.test.py
           python -B scripts/ci-native-evidence.test.py
+          python -B scripts/verify-pr-native-inputs.test.py
+          node --test scripts/pr-native-upload-bindings.test.mjs
           python scripts/incremental-chain-plan.test.py
           python scripts/ci-leaf-native.test.py
           node --test scripts/ci-leaf-assembly.test.mjs
@@ -337,6 +339,7 @@ jobs:
     needs: [version-classification, release-contract-tests, platform-contract-tests, type-check]
     uses: ./.github/workflows/ci-primary-platform.yaml
     with:
+      bind_candidate_inputs: true
       os: ubuntu-24.04
       abi: linux-x64-gnu
     secrets: inherit
@@ -350,6 +353,7 @@ jobs:
     needs: [version-classification, release-contract-tests, platform-contract-tests, type-check]
     uses: ./.github/workflows/ci-primary-platform.yaml
     with:
+      bind_candidate_inputs: true
       os: macos-latest
       abi: darwin-arm64
     secrets: inherit
@@ -363,6 +367,7 @@ jobs:
     needs: [version-classification, release-contract-tests, platform-contract-tests, type-check]
     uses: ./.github/workflows/ci-primary-platform.yaml
     with:
+      bind_candidate_inputs: true
       os: windows-latest
       abi: win32-x64-msvc
     secrets: inherit
@@ -389,6 +394,8 @@ jobs:
 
     needs: [version-classification, release-contract-tests, platform-contract-tests]
     uses: ./.github/workflows/ci-secondary-native.yaml
+    with:
+      bind_candidate_inputs: true
     secrets: inherit
 
   check-native-candidate-assembly:
@@ -469,11 +476,14 @@ jobs:
 
   candidate-packages:
     name: Complete PR candidate package tests
-    needs: [check-native-candidate-assembly, primary-linux, primary-macos, primary-windows, type-check]
+    needs: [check-native-candidate-assembly, primary-linux, primary-macos, primary-windows, call-rust-build-release, type-check]
     permissions:
       contents: read
       actions: read
     uses: ./.github/workflows/v2-candidate-seal.yaml
+    with:
+      native_cohorts: >-
+        {"linux-x64-musl":${{ needs.call-rust-build-release.outputs.linux_x64_musl_candidate_native_uploads }},"darwin-x64":${{ needs.call-rust-build-release.outputs.darwin_x64_candidate_native_uploads }},"win32-ia32-msvc":${{ needs.call-rust-build-release.outputs.win32_ia32_msvc_candidate_native_uploads }},"win32-arm64-msvc":${{ needs.call-rust-build-release.outputs.win32_arm64_msvc_candidate_native_uploads }},"linux-arm64-musl":${{ needs.call-rust-build-release.outputs.linux_arm64_musl_candidate_native_uploads }},"linux-arm64-gnu":${{ needs.call-rust-build-release.outputs.linux_arm64_gnu_candidate_native_uploads }},"linux-x64-gnu":${{ needs.primary-linux.outputs.candidate_native_uploads }},"darwin-arm64":${{ needs.primary-macos.outputs.candidate_native_uploads }},"win32-x64-msvc":${{ needs.primary-windows.outputs.candidate_native_uploads }}}
 
   execution-baseline:
     outputs:
