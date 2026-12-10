@@ -1,3 +1,4 @@
+// cspell:words LICEN getsentry dudykr ddbase Nugine nugine
 // Generate THIRD_PARTY_NOTICES.md for the MF native binaries from the locked Cargo graph.
 // Scope: crates linked into the cdylib = normal (non-dev, non-build) dependency closure,
 // excluding proc-macro crates (compile-time only), for the three shipped targets.
