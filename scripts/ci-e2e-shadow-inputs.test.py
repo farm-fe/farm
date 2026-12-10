@@ -5,6 +5,7 @@ import hashlib
 import importlib.util
 import io
 import json
+import re
 import os
 from pathlib import Path
 import subprocess
@@ -166,7 +167,16 @@ class Contracts(unittest.TestCase):
         self.assertEqual(primary.count('id: shadow-upload\n'),2)
         for platform in ['linux','macos','windows']:
             self.assertIn('primary-'+platform,caller.split('needs: [',1)[1].split(']',1)[0])
-            self.assertIn('CI_SHADOW_UPLOADS_'+platform.upper()+': ${{ toJSON(needs.primary-'+platform+'.outputs) }}',caller)
+            marker='CI_SHADOW_UPLOADS_'+platform.upper()+': >-\n'
+            self.assertEqual(caller.count(marker),1)
+            block=caller.split(marker,1)[1].split('\n          CI_',1)[0]
+            pattern=r'"([a-z_]+)":\$\{\{ toJSON\(needs\.primary-'+platform+r"\.outputs\.([a-z_]+) \|\| ''\) \}\}"
+            pairs=re.findall(pattern,block)
+            expected={label+'_'+prefix+field for label in ('ts','browser')
+                      for prefix in ('','shadow_') for field in ('artifact_id','artifact_digest','run_attempt')}
+            self.assertEqual(len(pairs),12)
+            self.assertEqual(dict(pairs),{field:field for field in expected})
+            self.assertNotIn('toJSON(needs.primary-'+platform+'.outputs)',caller)
 
     def test_complete_mixed_attempt_inventory(self):
         api,run,identity,jobs,items,bodies,calls=fixture()

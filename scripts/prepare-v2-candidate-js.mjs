@@ -52,6 +52,15 @@ async function main() {
   const pnpm = resolvePnpmCli();
   const plan = JSON.parse(fs.readFileSync(releaseCandidatePlanPath(root)));
   const records = assembleNativeArtifacts(root, path.resolve(pool), process.env.GITHUB_SHA, plan);
+  if (process.env.FARM_PR_NATIVE_BINDINGS) {
+    const bindings = JSON.parse(fs.readFileSync(process.env.FARM_PR_NATIVE_BINDINGS, 'utf8'));
+    assert.equal(Object.keys(bindings).length, records.length, 'Bound native inventory differs from assembly');
+    for (const row of records) {
+      const binding = bindings[row.artifact];
+      assert.ok(binding && binding.payloadSha256 === row.sha256, 'Assembled payload differs from ZIP evidence: ' + row.artifact);
+      row.nativeUpload = binding;
+    }
+  }
   fs.writeFileSync(path.resolve(output), JSON.stringify({ schemaVersion: 1, sourceCommit: process.env.GITHUB_SHA, count: records.length, records, published: false }, null, 2), { flag: 'wx' });
   const core = records.find(row => row.owner === '@farmfe/core' && row.platform === 'linux-x64-gnu');
   assert.ok(core && process.platform === 'linux' && process.arch === 'x64', 'Candidate JS producer requires the declared Linux GNU native cohort');
