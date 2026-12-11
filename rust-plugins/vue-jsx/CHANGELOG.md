@@ -1,3 +1,28 @@
+# Changelog
+
+All notable changes to this project will be documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+## [0.0.1](https://github.com/farm-fe/farm/releases/tag/farmfe_plugin_vue_jsx-v0.0.1) - 2026-12-11
+
+### Added
+
+- *(ci)* enable guarded incremental CI and independent release execution ([#2330](https://github.com/farm-fe/farm/pull/2330))
+- unify Farm V2 release candidate, docs and fixes ([#2329](https://github.com/farm-fe/farm/pull/2329))
+- *(rust-plugin)* support rust plugin vue jsx ([#2314](https://github.com/farm-fe/farm/pull/2314))
+
+### Fixed
+
+- *(release)* prepare npm trusted publishing ([#2351](https://github.com/farm-fe/farm/pull/2351))
+- *(core)* SWC plugin runtime deadlock during emotion example build ([#2313](https://github.com/farm-fe/farm/pull/2313))
+
+### Other
+
+- release packages ([#2373](https://github.com/farm-fe/farm/pull/2373))
 # @farmfe/plugin-vue-jsx
 
 ## 0.0.2
