@@ -16,8 +16,8 @@
   },
   "devDependencies": {
     "@farmfe/cli": "^2.0.0",
-    "@farmfe/core": "^2.0.0",
-    "@farmfe/plugin-react": "^2.0.0",
+    "@farmfe/core": "^2.0.2",
+    "@farmfe/plugin-react": "^2.0.1",
     "@types/react": "18",
     "core-js": "^3.36.1",
     "@types/react-dom": "18",
