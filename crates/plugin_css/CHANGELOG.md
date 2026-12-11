@@ -6,6 +6,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.2.2](https://github.com/farm-fe/farm/compare/farmfe_plugin_css-v2.2.1...farmfe_plugin_css-v2.2.2) - 2026-12-11
+
+### Other
+
+- updated the following local packages: farmfe_macro_cache_item, farmfe_toolkit, farmfe_core, farmfe_testing_helpers
+
 ## [2.1.0](https://github.com/farm-fe/farm/compare/farmfe_plugin_css-v2.0.0...farmfe_plugin_css-v2.1.0) - 2025-09-21
 
 ### Added
