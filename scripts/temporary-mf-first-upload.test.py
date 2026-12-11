@@ -1,5 +1,5 @@
 """Offline contract for the fixed-scope MF first upload; synthetic data only, no credentials or registry writes."""
-# cspell:words importlib packument tarfile oidc
+# cspell:words importlib packument tarfile oidc kwdefaults
 import copy
 import gzip
 import hashlib

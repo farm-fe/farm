@@ -5,7 +5,7 @@ token-only userconfig, controlled npm) but never its no-provenance publish: the 
 `npm publish --provenance`. A dry run is the default; it never receives the publication token and never writes.
 The general uploader lanes (temporary-new-packages modes, incremental-release) are not modified.
 """
-# cspell:words readback oidc
+# cspell:words readback oidc userconfig NOSYSTEM
 import argparse
 import base64
 import hashlib
