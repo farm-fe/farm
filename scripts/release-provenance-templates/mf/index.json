@@ -1,0 +1,4 @@
+[
+  ".github/workflows/mf-bundle-candidate.yaml",
+  ".github/workflows/release-proof-call.yaml"
+]

@@ -243,7 +243,7 @@ jobs:
         run: cargo +nightly-2026-04-10 fetch --locked
       - name: Check independent CI and release selection contracts
         run: |
-          node --test scripts/ci-local-performance-policy.test.mjs scripts/ci-reusable-permissions.test.mjs scripts/ci-required-dag.test.mjs scripts/native-checkout-contract.test.mjs scripts/formal-native-scope.test.mjs
+          node --test scripts/ci-local-performance-policy.test.mjs scripts/ci-reusable-permissions.test.mjs scripts/ci-required-dag.test.mjs scripts/native-checkout-contract.test.mjs scripts/formal-native-scope.test.mjs scripts/mf-bundle-candidate-dispatch.test.mjs
           node --test scripts/automatic-release-source.test.mjs scripts/main-registry-source.test.mjs
           python -B scripts/formal-native-products.test.py
           python -B scripts/cargo-prepared-family.test.py
@@ -271,6 +271,8 @@ jobs:
           python scripts/incremental-release-publish.test.py
           python -B scripts/npm-release-diagnose.test.py
           python -B scripts/temporary-new-packages.test.py
+          python -B scripts/release-provenance-mf.test.py
+          python -B scripts/temporary-mf-first-upload.test.py
           python -B scripts/release-npm-tarball.test.py
           python scripts/incremental-release-record.test.py
           python scripts/incremental-release-functional.test.py
