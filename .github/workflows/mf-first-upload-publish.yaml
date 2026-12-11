@@ -1,0 +1,71 @@
+name: Module Federation 2.0.0 first upload
+run-name: MF 2.0.0 first upload (dry run)
+# One fixed scope, @farmfe/plugin-module-federation@2.0.0. It accepts only the bundle that the existing release
+# signer sealed for a successful main push of mf-bundle-candidate.yaml at this same main SHA, selected by run id,
+# origin attempt, artifact id and digest, then reads the registry. READ-ONLY: no publication token, no OIDC
+# permission, no write. Submission (one `npm publish --provenance` through the existing first-upload token writer)
+# stays disabled until both boundaries are verified, see SUBMIT_BOUNDARIES_MISSING in scripts/temporary-mf-first-upload.py:
+#   1. protected-artifact seal: the reader requires the signed MF proof; still unverified against a real signed run;
+#   2. independent approval: a second person must approve, e.g. a protected environment with required reviewers.
+# This file name is also the exact future npm trusted-publisher (OIDC) binding.
+on:
+  workflow_dispatch:
+    inputs:
+      producer_run:
+        description: Successful, signed main push run of mf-bundle-candidate.yaml
+        type: string
+        required: true
+      producer_attempt:
+        description: Attempt that uploaded the bundle (the <attempt> in its artifact name)
+        type: string
+        required: true
+      artifact_id:
+        description: Its mf-one-package-candidate-<sha>-<attempt> artifact ID
+        type: string
+        required: true
+      artifact_sha256:
+        description: That artifact's SHA-256 digest
+        type: string
+        required: true
+permissions: {}
+concurrency:
+  group: farm-independent-release
+  cancel-in-progress: false
+jobs:
+  publish-mf:
+    name: Verify the exact main MF build and registry state (dry run)
+    if: github.repository == 'farm-fe/farm' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.20.0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Verify producer, artifact and registry without writing
+        timeout-minutes: 20
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MF_SUBMIT: 'false'
+          MF_PRODUCER_RUN: ${{ inputs.producer_run }}
+          MF_PRODUCER_ATTEMPT: ${{ inputs.producer_attempt }}
+          MF_ARTIFACT_ID: ${{ inputs.artifact_id }}
+          MF_ARTIFACT_SHA256: ${{ inputs.artifact_sha256 }}
+        run: python -B scripts/temporary-mf-first-upload.py --output mf-first-upload/results.json
+      - name: Preserve the outcome
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mf-first-upload-results-${{ github.run_id }}-${{ github.run_attempt }}
+          path: mf-first-upload/results.json
+          if-no-files-found: warn
+          retention-days: 90

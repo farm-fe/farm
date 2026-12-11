@@ -25,8 +25,11 @@ REPOSITORY_ID=507542208
 SIGNER='.github/workflows/release-provenance-signer.yaml'
 NPM='.github/workflows/incremental-release.yaml'
 CARGO='.github/workflows/cargo-source-release.yaml'
+# The standalone MF one-package bundle. It is signed only as a main push of its own producer, like every other scope.
+# Its reviewed caller templates live in release-provenance-templates/mf and must equal the live sources byte for byte.
+MF='.github/workflows/mf-bundle-candidate.yaml'
 NATIVE_ABIS=['linux-x64-gnu', 'darwin-arm64', 'win32-x64-msvc', 'linux-x64-musl', 'darwin-x64', 'win32-ia32-msvc', 'win32-arm64-msvc', 'linux-arm64-musl', 'linux-arm64-gnu']
-CALLERS={'frozen':NPM,'public':NPM,'registry':NPM,'cargo':CARGO, **{'native-'+abi:NPM for abi in NATIVE_ABIS}}
+CALLERS={'frozen':NPM,'public':NPM,'registry':NPM,'cargo':CARGO,'mf':MF, **{'native-'+abi:NPM for abi in NATIVE_ABIS}}
 
 
 def cells(scope):
@@ -40,6 +43,9 @@ def cells(scope):
         return {name:{'producer':'Build independent release candidates','uploadStep':step,
                       'artifactName':'farm-release-'+name+'-{sourceSHA}-{originAttempt}'}
                 for name,step in [('seal','Upload independent release seal'),('candidates','Freeze independent release candidates')]}
+    if scope=='mf':
+        return {'bundle':{'producer':'bundle','uploadStep':'Upload MF one-package candidate',
+                          'artifactName':'mf-one-package-candidate-{sourceSHA}-{originAttempt}'}}
     if scope=='registry':
         return {'public':{'producer':'Verify independent release public consumers',
             'uploadStep':'Upload independent release public acceptance',
@@ -157,7 +163,7 @@ def find_frozen_binding(transport, source, scope, run_id, maximum_attempt, artif
     proof must bind the requested immutable artifact ID and original producer.
     Missing or expired historical signatures are not repairable by repacking.
     """
-    check(scope in ['frozen','cargo'] and cell in cells(scope), 'Unsupported frozen proof role')
+    check(scope in ['frozen','cargo','mf'] and cell in cells(scope), 'Unsupported frozen proof role')
     check(type(maximum_attempt) is int and 0<maximum_attempt<=32 and type(artifact_id) is int and artifact_id>0,
           'Invalid frozen proof selection')
     provider=verified_run if proof_provider is None else proof_provider
