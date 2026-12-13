@@ -27,7 +27,7 @@ function fixture(t) {
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   const directory = path.join(root, 'repo'), input = path.join(root, 'native'), output = path.join(root, 'out');
   for (const file of ['Cargo.lock', 'rust-toolchain.toml', 'LICENSE',
-    ...['package.json', 'scripts/bundled-index.mjs', 'scripts/native-platform.mjs', 'BUNDLED-README.md', 'BUNDLED-THIRD-PARTY-NOTICES.md'].map(name => project + '/' + name)]) {
+    ...['package.json', 'scripts/bundled-index.mjs', 'scripts/bundled-index.d.mts', 'scripts/native-platform.mjs', 'BUNDLED-README.md', 'BUNDLED-THIRD-PARTY-NOTICES.md'].map(name => project + '/' + name)]) {
     fs.mkdirSync(path.dirname(path.join(directory, file)), { recursive: true });
     fs.copyFileSync(new URL(file, repo), path.join(directory, file));
   }
@@ -71,6 +71,22 @@ test('packs one exact public name, three embedded assets and no source or script
     fs.mkdirSync(path.dirname(location), { recursive: true });
     fs.writeFileSync(location, bytes);
   }
+  assert.equal(manifest.types, './scripts/index.d.mts');
+  const consumer = path.join(f.root, 'consumer.mts');
+  fs.writeFileSync(consumer, `import federation, { type FederationOptions } from '${owner}';
+const config: FederationOptions = {
+  name: 'host', remotes: { app: { name: 'app', entry: '/remote.js', format: 'esm' } },
+  shared: { react: { version: '18.2.0', requiredVersion: '^18', fallback: 'react', singleton: true } }
+};
+const [binary, options] = federation(config);
+const paths: string[] = [binary, options.runtimePath];
+// @ts-expect-error A remote needs an entry URL.
+federation({ name: 'host', remotes: { app: { name: 'app' } } });
+// @ts-expect-error Runtime resolution belongs to the adapter.
+federation({ name: 'host', runtimePath: '/tmp/runtime' });
+`);
+  execFileSync(process.execPath, [fileURLToPath(import.meta.resolve('typescript/bin/tsc')),
+    '--strict', '--noEmit', '--module', 'NodeNext', '--target', 'ES2022', consumer], { cwd: f.root });
   const runtime = path.join(f.root, 'node_modules/@module-federation/runtime');
   fs.mkdirSync(runtime, { recursive: true });
   fs.writeFileSync(path.join(runtime, 'package.json'), JSON.stringify({ main: 'index.js' }));
