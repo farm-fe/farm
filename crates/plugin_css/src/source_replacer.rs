@@ -18,6 +18,7 @@ pub struct SourceReplacer<'a> {
   module_id: ModuleId,
   module_graph: &'a ModuleGraph,
   resources: std::collections::hash_map::Values<'a, String, Resource>,
+  first: Option<(&'a ModuleId, &'a Resource)>,
   resources_by_module: HashMap<&'a ModuleId, &'a Resource>,
   normalized_public_path: String,
   alias: Vec<AliasItem>,
@@ -37,6 +38,7 @@ impl<'a> SourceReplacer<'a> {
       module_id,
       module_graph,
       resources: resources_map.values(),
+      first: None,
       resources_by_module: HashMap::default(),
       normalized_public_path,
       alias,
@@ -52,12 +54,29 @@ impl<'a> SourceReplacer<'a> {
         .module_graph
         .get_dep_by_source(&self.module_id, source, Some(ResolveKind::CssUrl));
 
+    // Avoid building an index for a stylesheet that uses only one asset.
+    // Keep the iterator intact so a second distinct lookup can index earlier entries.
+    if let Some((id, resource)) = self.first {
+      if id == &dep_module {
+        return format!("{}{}", self.normalized_public_path, resource.name);
+      }
+    } else {
+      for resource in self.resources.clone() {
+        if let ResourceOrigin::Module(id) = &resource.origin
+          && id == &dep_module
+        {
+          self.first = Some((id, resource));
+          return format!("{}{}", self.normalized_public_path, resource.name);
+        }
+      }
+    }
+
     if let Some(resource) = self.resources_by_module.get(&dep_module) {
       return format!("{}{}", self.normalized_public_path, resource.name);
     }
 
     // Resume the scan only as far as needed. Cache borrowed first matches so
-    // every resource is inspected at most once, even across different URLs.
+    // the indexing pass inspects each entry at most once.
     for resource in self.resources.by_ref() {
       if let ResourceOrigin::Module(module_id) = &resource.origin {
         self
