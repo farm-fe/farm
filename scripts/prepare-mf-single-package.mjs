@@ -193,6 +193,7 @@ export function readBundleInputs(identity, directory) {
 }
 
 const sourceMembers = [
+  ['scripts/index.d.mts', project + '/scripts/bundled-index.d.mts'],
   ['scripts/index.mjs', project + '/scripts/bundled-index.mjs'],
   ['scripts/native-platform.mjs', project + '/scripts/native-platform.mjs'],
   ['LICENSE', 'LICENSE'], ['README.md', project + '/BUNDLED-README.md'],
@@ -206,11 +207,12 @@ function expectedManifest() {
   return { name: owner, version, type: 'module', license: 'MIT',
     description: 'Native Module Federation plugin for Farm',
     repository: { type: 'git', url: 'https://github.com/farm-fe/farm', directory: project },
+    types: './scripts/index.d.mts',
     exports: { '.': './scripts/index.mjs', './package.json': './package.json' },
     engines: { node: '>=20.6.0' },
     dependencies: { '@module-federation/runtime': '2.9.2' },
     peerDependencies: { '@farmfe/core': corePeer },
-    files: ['scripts/index.mjs', 'scripts/native-platform.mjs', 'native', 'THIRD_PARTY_NOTICES.md'],
+    files: ['scripts/index.mjs', 'scripts/index.d.mts', 'scripts/native-platform.mjs', 'native', 'THIRD_PARTY_NOTICES.md'],
   };
 }
 

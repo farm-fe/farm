@@ -9,6 +9,8 @@ description: 使用 Farm 原生 Module Federation 插件配置跨应用加载、
 `@farmfe/plugin-module-federation` 是尚未发布的私有 workspace 包，没有可安装的正式版本号。需要使用包含插件、配套核心改动和示例的源码工作区；旧版已发布 Farm core 不包含异步 CommonJS 修复。本文描述已验证的本地实现，不代表完整 Federation 协议兼容性。
 :::
 
+尚未发布的单包候选包含适配器的 TypeScript 声明。可用导出类型 `FederationOptions` 检查远端入口和共享依赖配置。`runtimePath` 由适配器提供。远端业务模块的类型仍由应用维护。
+
 ## 实现方式
 
 Rust 编译插件将 remote/shared 请求纳入 Farm 模块图并生成容器；薄适配层连接 Farm 模块系统和官方 Module Federation runtime 2.9.2，由官方处理加载与共享版本选择。业务模块注册、缓存、执行、动态 JS 分包和 CSS 仍由 Farm 管理。适配层通过模块图加载，不依赖异步 bootstrap 钩子。

@@ -6,6 +6,7 @@
 // Usage (from the repository root):
 //   node rust-plugins/module-federation/scripts/generate-third-party-notices.mjs . \
 //     rust-plugins/module-federation/BUNDLED-THIRD-PARTY-NOTICES.md <report.json>
+import { embeddedLicenseFiles } from './embedded-licenses.mjs';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -116,7 +117,7 @@ if (mpl.length) {
 }
 md += `## Farm crates (MIT; see LICENSE)\n\n`;
 for (const r of firstParty) md += `- ${r.name} ${r.version}\n`;
-const embedded = firstParty.flatMap(r => fs.readdirSync(r.home).filter(f => /^UPSTREAM-LICEN[CS]E/i.test(f))
+const embedded = firstParty.flatMap(r => embeddedLicenseFiles(r.home)
   .map(f => ({ crate: r, file: f, text: fs.readFileSync(path.join(r.home, f), 'utf8').replace(/\r\n/g, '\n').trimEnd(),
     readme: fs.existsSync(path.join(r.home, 'README.md')) ? fs.readFileSync(path.join(r.home, 'README.md'), 'utf8') : '' })));
 if (embedded.length) {

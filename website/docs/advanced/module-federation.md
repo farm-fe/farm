@@ -9,6 +9,8 @@ description: Configure native Farm Module Federation, shared React dependencies,
 `@farmfe/plugin-module-federation` is a private, unpublished workspace package. There is no released installation version. Use a source checkout containing the plugin, its matching core changes, and the example below; an older published Farm core does not include the async CommonJS fix. This page documents the local verified implementation, not a promise of complete Federation compatibility.
 :::
 
+The unpublished single-package candidate includes TypeScript declarations for the adapter. Use the named type `FederationOptions` to check remote entries and shared dependency settings. The adapter supplies `runtimePath`. Types for exposed application modules still belong to the application.
+
 ## How it works
 
 The Rust compiler plugin resolves remote/shared requests into Farm's module graph and generates the container. A thin adapter connects the Farm module system to official Module Federation runtime 2.9.2, which handles loading and shared-version selection. Farm still owns business module registration, caching, execution, dynamic JS chunks and CSS. The adapter is loaded through the module graph; it does not depend on an asynchronous bootstrap hook.
