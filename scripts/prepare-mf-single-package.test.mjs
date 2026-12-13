@@ -1,4 +1,5 @@
 // cspell:words smartstring LICENCE
+import { embeddedLicenseFiles } from '../rust-plugins/module-federation/scripts/embedded-licenses.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -209,4 +210,14 @@ test('compilation events bind the native cdylib, normalize ordering and reject m
   assert.ok(rows.find(row => row.target === target).packageId.startsWith('workspace:rust-plugins/module-federation#'));
   assert.throws(() => normalizedCargoEvents(root, [build]), /dynamic library/);
   assert.throws(() => normalizedCargoEvents(root, [library, { ...build, packageId: 'path+file:///elsewhere#1' }]), /outside checkout/);
+});
+
+test('embedded notices exclude the supplement directory and retain actual license files', t => {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'mf-embedded-'));
+  t.after(() => fs.rmSync(home, { recursive: true, force: true }));
+  fs.mkdirSync(path.join(home, 'upstream-licenses'));
+  for (const name of ['UPSTREAM-LICENSE', 'upstream-licence.txt', 'README.md']) {
+    fs.writeFileSync(path.join(home, name), name);
+  }
+  assert.deepEqual(embeddedLicenseFiles(home), ['UPSTREAM-LICENSE', 'upstream-licence.txt']);
 });
