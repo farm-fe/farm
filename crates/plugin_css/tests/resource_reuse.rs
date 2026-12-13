@@ -76,3 +76,57 @@ fn repeated_urls_and_duplicate_origins_keep_the_first_resource() {
     assert!(!css.contains("//"), "{css}");
   }
 }
+
+#[test]
+fn url_reuse_respects_queries_stylesheet_scope_and_external_sources() {
+  let mut graph = ModuleGraph::new();
+  let mut resources = HashMap::default();
+  let sources = ["./icon.svg?light", "./icon.svg?dark"];
+  let style = ".x{a:url(./icon.svg?light);b:url('./icon.svg?dark');c:url(#gradient);d:url(https://example.org/icon.svg)}".repeat(20);
+  for file in ["first", "second"] {
+    let root: ModuleId = format!("{file}.css").as_str().into();
+    graph.add_module(Module::new(root.clone()));
+    for (order, source) in sources.iter().enumerate() {
+      let name = format!("{file}-{order}.svg");
+      let id: ModuleId = name.as_str().into();
+      graph.add_module(Module::new(id.clone()));
+      graph
+        .add_edge_item(
+          &root,
+          &id,
+          ModuleGraphEdgeDataItem {
+            source: source.to_string(),
+            kind: ResolveKind::CssUrl,
+            order,
+          },
+        )
+        .unwrap();
+      resources.insert(
+        name.clone(),
+        Resource {
+          name,
+          origin: ResourceOrigin::Module(id),
+          ..Default::default()
+        },
+      );
+    }
+    let mut parsed = parse_css_stylesheet("style.css", Arc::new(style.clone())).unwrap();
+    source_replace(
+      &mut parsed.ast,
+      &root,
+      &graph,
+      &resources,
+      "/static".into(),
+      vec![],
+    );
+    let css = codegen_css_stylesheet(&parsed.ast, false, None, false).0;
+    for index in 0..2 {
+      assert_eq!(
+        css.matches(&format!("/static/{file}-{index}.svg")).count(),
+        20
+      );
+    }
+    assert_eq!(css.matches("#gradient").count(), 20);
+    assert_eq!(css.matches("https://example.org/icon.svg").count(), 20);
+  }
+}

@@ -9,6 +9,7 @@ use farmfe_core::{
 };
 use farmfe_toolkit::{
   resolve::path_start_with_alias::is_start_with_alias,
+  swc_atoms::Atom,
   swc_css_visit::{VisitMut, VisitMutWith},
 };
 
@@ -18,7 +19,9 @@ pub struct SourceReplacer<'a> {
   module_id: ModuleId,
   module_graph: &'a ModuleGraph,
   resources: std::collections::hash_map::Values<'a, String, Resource>,
-  first: Option<(&'a ModuleId, &'a Resource)>,
+  first: Option<(Atom, Atom)>,
+  resolved: HashMap<Atom, Atom>,
+  uncached_lookups: u8,
   resources_by_module: HashMap<&'a ModuleId, &'a Resource>,
   normalized_public_path: String,
   alias: Vec<AliasItem>,
@@ -39,16 +42,42 @@ impl<'a> SourceReplacer<'a> {
       module_graph,
       resources: resources_map.values(),
       first: None,
+      resolved: HashMap::default(),
+      // Avoid a second hash table for short stylesheets with only a few URLs.
+      uncached_lookups: 8,
       resources_by_module: HashMap::default(),
       normalized_public_path,
       alias,
     }
   }
 
-  fn resolve_url(&mut self, source: &str) -> String {
-    if is_source_ignored(source) && !is_start_with_alias(&self.alias, source) {
-      return source.to_string();
+  fn resolve_url(&mut self, source: &Atom) -> Atom {
+    // The graph, alias rules and public path are fixed for this stylesheet.
+    // Cache by the complete source atom so query variants remain distinct.
+    if let Some((first, value)) = &self.first {
+      if first == source {
+        return value.clone();
+      }
+      if let Some(value) = self.resolved.get(source) {
+        return value.clone();
+      }
     }
+    if is_source_ignored(source) && !is_start_with_alias(&self.alias, source) {
+      return source.clone();
+    }
+    let resource = self.resource_for(source);
+    let value: Atom = format!("{}{}", self.normalized_public_path, resource.name).into();
+    if self.first.is_none() {
+      self.first = Some((source.clone(), value.clone()));
+    } else if self.uncached_lookups > 0 {
+      self.uncached_lookups -= 1;
+    } else {
+      self.resolved.insert(source.clone(), value.clone());
+    }
+    value
+  }
+
+  fn resource_for(&mut self, source: &str) -> &'a Resource {
     let dep_module =
       self
         .module_graph
@@ -56,23 +85,18 @@ impl<'a> SourceReplacer<'a> {
 
     // Avoid building an index for a stylesheet that uses only one asset.
     // Keep the iterator intact so a second distinct lookup can index earlier entries.
-    if let Some((id, resource)) = self.first {
-      if id == &dep_module {
-        return format!("{}{}", self.normalized_public_path, resource.name);
-      }
-    } else {
+    if self.first.is_none() {
       for resource in self.resources.clone() {
         if let ResourceOrigin::Module(id) = &resource.origin
           && id == &dep_module
         {
-          self.first = Some((id, resource));
-          return format!("{}{}", self.normalized_public_path, resource.name);
+          return resource;
         }
       }
     }
 
     if let Some(resource) = self.resources_by_module.get(&dep_module) {
-      return format!("{}{}", self.normalized_public_path, resource.name);
+      return resource;
     }
 
     // Resume the scan only as far as needed. Cache borrowed first matches so
@@ -84,7 +108,7 @@ impl<'a> SourceReplacer<'a> {
           .entry(module_id)
           .or_insert(resource);
         if module_id == &dep_module {
-          return format!("{}{}", self.normalized_public_path, resource.name);
+          return resource;
         }
       }
     }
@@ -112,7 +136,7 @@ impl<'a> VisitMut for SourceReplacer<'a> {
 
           **value = UrlValue::Str(Str {
             span: DUMMY_SP,
-            value: resource_name.into(),
+            value: resource_name,
             raw: None,
           });
         }
