@@ -116,13 +116,11 @@ impl FarmPluginModuleFederation {
       .replace('\\', "/")
   }
   fn remote_request(&self, source: &str) -> Result<bool> {
-    Ok(
-      self
-        .options()?
-        .remotes
-        .keys()
-        .any(|alias| source.starts_with(&format!("{alias}/"))),
-    )
+    Ok(self.options()?.remotes.keys().any(|alias| {
+      source
+        .strip_prefix(alias.as_str())
+        .is_some_and(|tail| tail.starts_with('/'))
+    }))
   }
   fn adapter_source(&self, config: &Config) -> Result<String> {
     let options = self.options()?;
@@ -304,18 +302,19 @@ impl Plugin for FarmPluginModuleFederation {
     } else {
       &param.source
     };
-    let root = Self::virtual_root(&context.config);
+    // Ordinary imports should not allocate a virtual root or a prefix per alias.
+    let root = || Self::virtual_root(&context.config);
     let path = match source {
-      ADAPTER | "farm:module-federation" => Some(format!("{root}/adapter.js")),
-      CONTAINER => Some(format!("{root}/container.js")),
+      ADAPTER | "farm:module-federation" => Some(format!("{}/adapter.js", root())),
+      CONTAINER => Some(format!("{}/container.js", root())),
       _ if self.options()?.shared.contains_key(source) => {
-        Some(format!("{root}/shared/{source}.js"))
+        Some(format!("{}/shared/{source}.js", root()))
       }
       _ if self.remote_request(source)? => {
         if source.split('/').any(|s| s == ".." || s.is_empty()) {
           return Err(error("Invalid remote request"));
         }
-        Some(format!("{root}/remotes/{source}.js"))
+        Some(format!("{}/remotes/{source}.js", root()))
       }
       _ => None,
     };
@@ -330,14 +329,19 @@ impl Plugin for FarmPluginModuleFederation {
     context: &Arc<CompilationContext>,
     _: &PluginHookContext,
   ) -> Result<Option<PluginLoadHookResult>> {
+    if !param.resolved_path.contains(".farm-mf-native/") {
+      return Ok(None);
+    }
     let root = Self::virtual_root(&context.config);
-    let content = if param.resolved_path == format!("{root}/adapter.js") {
+    let Some(relative) = param.resolved_path.strip_prefix(&root) else {
+      return Ok(None);
+    };
+    let content = if relative == "/adapter.js" {
       Some(self.adapter_source(&context.config)?)
-    } else if param.resolved_path == format!("{root}/container.js") {
+    } else if relative == "/container.js" {
       Some(self.container_source(&context.config)?)
-    } else if let Some(request) = param
-      .resolved_path
-      .strip_prefix(&format!("{root}/shared/"))
+    } else if let Some(request) = relative
+      .strip_prefix("/shared/")
       .and_then(|s| s.strip_suffix(".js"))
     {
       Some(format!(
@@ -347,9 +351,8 @@ impl Plugin for FarmPluginModuleFederation {
       ))
     } else {
       // TLA is a real async graph node, not an asynchronous bootstrap hook.
-      param
-        .resolved_path
-        .strip_prefix(&format!("{root}/remotes/"))
+      relative
+        .strip_prefix("/remotes/")
         .and_then(|s| s.strip_suffix(".js"))
         .map(|request| {
           format!(
@@ -412,6 +415,130 @@ impl Plugin for FarmPluginModuleFederation {
 #[cfg(test)]
 mod tests {
   use super::*;
+  #[test]
+  fn ordinary_modules_and_similar_prefixes_are_not_virtual() {
+    let config = Config {
+      root: "/project".into(),
+      ..Default::default()
+    };
+    let plugin = FarmPluginModuleFederation::new(
+      &config,
+      json!({
+        "name":"host","runtimePath":"/runtime.js",
+        "remotes":{"remote":{"name":"provider","entry":"http://localhost/remoteEntry.js"}}
+      })
+      .to_string(),
+    );
+    let context = Arc::new(CompilationContext::new(config, vec![]).unwrap());
+    let hook = PluginHookContext::default();
+    let resolve = |source: &str| {
+      plugin.resolve(
+        &PluginResolveHookParam {
+          source: source.into(),
+          importer: None,
+          kind: farmfe_core::plugin::ResolveKind::Import,
+        },
+        &context,
+        &hook,
+      )
+    };
+    let load = |resolved_path: &str| {
+      plugin
+        .load(
+          &PluginLoadHookParam {
+            module_id: String::new(),
+            resolved_path,
+            query: vec![],
+            meta: Default::default(),
+          },
+          &context,
+          &hook,
+        )
+        .unwrap()
+    };
+    for source in [
+      "./local.js",
+      "remote",
+      "remotely/Button",
+      "other/remote/Button",
+    ] {
+      assert!(resolve(source).unwrap().is_none());
+    }
+    for path in [
+      "/project/src/app.js",
+      "/project/.farm-mf-native2/adapter.js",
+      "/other/.farm-mf-native/adapter.js",
+    ] {
+      assert!(load(path).is_none());
+    }
+    assert!(resolve("remote/../Button").is_err());
+    let path = resolve("remote/Button").unwrap().unwrap().resolved_path;
+    assert_eq!(path, "/project/.farm-mf-native/remotes/remote/Button.js");
+    assert!(load(&path).unwrap().content.contains("bridge.loadRemote"));
+  }
+  #[test]
+  fn virtual_modules_round_trip_across_root_formats() {
+    for (root, normalized) in [
+      ("/work/项目 1/", "/work/项目 1"),
+      (r"C:\work dir\host", "C:/work dir/host"),
+      (r"\\server\share\host", "//server/share/host"),
+      ("/x/.farm-mf-native/nested", "/x/.farm-mf-native/nested"),
+    ] {
+      let config = Config {
+        root: root.into(),
+        ..Default::default()
+      };
+      let plugin = FarmPluginModuleFederation::new(
+        &config,
+        json!({
+          "name":"host","runtimePath":"/runtime.js",
+          "remotes":{"shop":{"name":"store","entry":"https://example.org/remoteEntry.js"}},
+          "shared":{"react":{"version":"18.3.1","requiredVersion":"^18.3.1","fallback":"react"}}
+        })
+        .to_string(),
+      );
+      let context = Arc::new(CompilationContext::new(config, vec![]).unwrap());
+      let hook = PluginHookContext::default();
+      for (source, subpath, call) in [
+        ("shop/ui/Cart", "remotes/shop/ui/Cart", "loadRemote"),
+        ("react", "shared/react", "loadShared"),
+      ] {
+        let resolved = plugin
+          .resolve(
+            &PluginResolveHookParam {
+              source: source.into(),
+              importer: None,
+              kind: farmfe_core::plugin::ResolveKind::Import,
+            },
+            &context,
+            &hook,
+          )
+          .unwrap()
+          .unwrap();
+        let path = &resolved.resolved_path;
+        assert_eq!(path, &format!("{normalized}/.farm-mf-native/{subpath}.js"));
+        let loaded = plugin
+          .load(
+            &PluginLoadHookParam {
+              module_id: String::new(),
+              resolved_path: path,
+              query: vec![],
+              meta: Default::default(),
+            },
+            &context,
+            &hook,
+          )
+          .unwrap()
+          .unwrap();
+        assert!(
+          loaded
+            .content
+            .contains(&format!("bridge.{call}({})", quoted(source)))
+        );
+      }
+    }
+  }
+
   #[test]
   fn invalid_options_are_diagnostics_not_panics() {
     let mut config = Config::default();
