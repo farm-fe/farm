@@ -13,10 +13,10 @@
       },
       {
         "name": "@farmfe/core",
-        "version": "2.0.2",
+        "version": "2.0.3",
         "manifestPath": "packages/core/package.json",
-        "manifestSha256": "436f2ca6ce37fbf78ed9f255f42a2c29ab8dae7d337c05c02b0a48320e76da07",
-        "sourceSha256": "7c9dc4f416731f0ef5b7cd380ef65b310f8446e1b6f25fee6eb68ec20b36c7fa"
+        "manifestSha256": "8494508d6ada44797c5dcba78ca9a8bd417efcff70bf8842d8c685d780ca998d",
+        "sourceSha256": "4ec797f47eb9ddd20fa9c83d90ab418bd50c04ded683c36ef1028cb4b39d209c"
       },
       {
         "name": "create-farm",
@@ -279,10 +279,10 @@
       },
       {
         "name": "@farmfe/js-plugin-babel",
-        "version": "0.0.6",
+        "version": "0.0.7",
         "manifestPath": "js-plugins/babel/package.json",
-        "manifestSha256": "b7dff273a64228d0afce48982355c3f17d0e070b7a635f9ddc5f8de8839e8877",
-        "sourceSha256": "982273cdb1e24ad6b59831aeab663864aaf6a08a87e40dfb8efbe00bc6f391f6"
+        "manifestSha256": "d0a840b902d76a43f0e123c0c7d6f6917b1cc1176e1f3ff54c530a5cbca5897f",
+        "sourceSha256": "283665df1ef0a304cdfb4bfc8af2b278d9fe943ca7d475883a2b4231aa187e07"
       },
       {
         "name": "@farmfe/js-plugin-dts",
@@ -300,17 +300,17 @@
       },
       {
         "name": "@farmfe/js-plugin-less",
-        "version": "2.0.2",
+        "version": "2.0.3",
         "manifestPath": "js-plugins/less/package.json",
-        "manifestSha256": "ddd71a7ba2bf6ad9dbf498f4d1c6da4ee64f3fa2196cce05e36072d2975917cc",
-        "sourceSha256": "b505c658c2b1491d7845616d5a0422d9f1fe3a0227d17641cce63e1b16d67ce3"
+        "manifestSha256": "f6b6f5e7ed0bac2fd29b6ea49b5043962ca4315bafde4285d685e0f47a70be88",
+        "sourceSha256": "65e5324412e0bcdf971b3c1f2cfb235ed22095aeb6766314f51f7c18d7906536"
       },
       {
         "name": "@farmfe/js-plugin-postcss",
-        "version": "2.0.2",
+        "version": "2.0.3",
         "manifestPath": "js-plugins/postcss/package.json",
-        "manifestSha256": "8601c4a011cb73ccb519d1d84ed725e86a6ee50e570adf665724b76fd82cb274",
-        "sourceSha256": "23d84c31b0251b98e1a41c4116ff17be7fdfe0c802fd3f30b4777f918cd5ce5f"
+        "manifestSha256": "6c17a494536b4618e899ffa35499c7597ea409f995b43dd1a224766e9d4bfcd0",
+        "sourceSha256": "82b218b0d666bca5bcb609fcca77d1ef1b599548e1a567fa0a26b4ef40c7d2d3"
       },
       {
         "name": "@farmfe/js-plugin-qiankun",
@@ -321,31 +321,31 @@
       },
       {
         "name": "@farmfe/js-plugin-react-compiler",
-        "version": "0.0.6",
+        "version": "0.0.7",
         "manifestPath": "js-plugins/react-compiler/package.json",
-        "manifestSha256": "f9747c5378c58e580ac973ca817e1fbf3201570d85553e30be0950856e627381",
-        "sourceSha256": "63e538ba17ae5b72c1bcdf5d5a13a97f998daa30dac9897d9b794a26660e3e9a"
+        "manifestSha256": "99f0bf56af06a9e6ee1786b01366ec98902dd517e6b9e911fc35eeeb00f8d5f8",
+        "sourceSha256": "e3f88b65324e11c80a29356ceda5c97247740687c0f8b4d87b00655c08f27af5"
       },
       {
         "name": "@farmfe/js-plugin-sass",
-        "version": "3.0.2",
+        "version": "3.0.3",
         "manifestPath": "js-plugins/sass/package.json",
-        "manifestSha256": "4009a693c1a3680e3706d6cf5d8ff8a37de5c29483a6f440cba82e02f463c3f1",
-        "sourceSha256": "7138e1a2fdfbdb3eb252ee88631aaf1233c8c6131c11a268bc9c724b4351f2f8"
+        "manifestSha256": "0bcd0a8565ce94b5411757e2f3782e4a012a418aeb4dc1d8a05770e4e1e2156b",
+        "sourceSha256": "366d8a3bc85b6ebe54d9c2a4de140943c5c22e49170987fbe3e81d5b889565a5"
       },
       {
         "name": "@farmfe/js-plugin-svgr",
-        "version": "2.0.2",
+        "version": "2.0.3",
         "manifestPath": "js-plugins/svgr/package.json",
-        "manifestSha256": "f3aac8db08b3622b5b407e23b6a95b8808e34ec2f3805d8957167102f9809296",
-        "sourceSha256": "1c7f2660f45fff3b9ab636b5763c39b920298a22f82c47ccaeb94da10418a2de"
+        "manifestSha256": "572613bf17f3e9409b676ca628e2d8551553c206291d56b3bffdee4818d3da79",
+        "sourceSha256": "f5e43f9b6a4f8d21a2f10946c118f62b6eeb1385ddfabfea5961d059370befa5"
       },
       {
         "name": "@farmfe/js-plugin-tailwindcss",
-        "version": "2.0.2",
+        "version": "2.0.3",
         "manifestPath": "js-plugins/tailwindcss/package.json",
-        "manifestSha256": "9f977a6943ad2f05376ebc2eebccd15e9661b40176cefd9fb9f0eaa91ae9a3a8",
-        "sourceSha256": "38c015a2f661d6161f076e615d314c12655aad9323c65978f4d3b2e579aa0820"
+        "manifestSha256": "cf56dd6b5ffd514c07af5ba899f9e942148ddd836e901af37a127aae3cb23151",
+        "sourceSha256": "498f3fd4a752854eb214da6e81daaef3ae667554d4961c6e624229364229234c"
       },
       {
         "name": "@farmfe/js-plugin-visualizer",
@@ -365,63 +365,63 @@
     "payloads": [
       {
         "name": "@farmfe/core-darwin-arm64",
-        "version": "2.0.2",
+        "version": "2.0.3",
         "owner": "@farmfe/core",
         "platform": "darwin-arm64",
         "manifestPath": "packages/core/npm/darwin-arm64/package.json"
       },
       {
         "name": "@farmfe/core-darwin-x64",
-        "version": "2.0.2",
+        "version": "2.0.3",
         "owner": "@farmfe/core",
         "platform": "darwin-x64",
         "manifestPath": "packages/core/npm/darwin-x64/package.json"
       },
       {
         "name": "@farmfe/core-linux-arm64-gnu",
-        "version": "2.0.2",
+        "version": "2.0.3",
         "owner": "@farmfe/core",
         "platform": "linux-arm64-gnu",
         "manifestPath": "packages/core/npm/linux-arm64-gnu/package.json"
       },
       {
         "name": "@farmfe/core-linux-arm64-musl",
-        "version": "2.0.2",
+        "version": "2.0.3",
         "owner": "@farmfe/core",
         "platform": "linux-arm64-musl",
         "manifestPath": "packages/core/npm/linux-arm64-musl/package.json"
       },
       {
         "name": "@farmfe/core-linux-x64-gnu",
-        "version": "2.0.2",
+        "version": "2.0.3",
         "owner": "@farmfe/core",
         "platform": "linux-x64-gnu",
         "manifestPath": "packages/core/npm/linux-x64-gnu/package.json"
       },
       {
         "name": "@farmfe/core-linux-x64-musl",
-        "version": "2.0.2",
+        "version": "2.0.3",
         "owner": "@farmfe/core",
         "platform": "linux-x64-musl",
         "manifestPath": "packages/core/npm/linux-x64-musl/package.json"
       },
       {
         "name": "@farmfe/core-win32-arm64-msvc",
-        "version": "2.0.2",
+        "version": "2.0.3",
         "owner": "@farmfe/core",
         "platform": "win32-arm64-msvc",
         "manifestPath": "packages/core/npm/win32-arm64-msvc/package.json"
       },
       {
         "name": "@farmfe/core-win32-ia32-msvc",
-        "version": "2.0.2",
+        "version": "2.0.3",
         "owner": "@farmfe/core",
         "platform": "win32-ia32-msvc",
         "manifestPath": "packages/core/npm/win32-ia32-msvc/package.json"
       },
       {
         "name": "@farmfe/core-win32-x64-msvc",
-        "version": "2.0.2",
+        "version": "2.0.3",
         "owner": "@farmfe/core",
         "platform": "win32-x64-msvc",
         "manifestPath": "packages/core/npm/win32-x64-msvc/package.json"
@@ -2145,8 +2145,8 @@
       "version": "2.2.1",
       "manifestPath": "crates/plugin_css/Cargo.toml",
       "manifestSha256": "b27f01d7d39e4828daa7680fc316625c4b6d287a07dec3939152f33227f45bd4",
-      "sourceSha256": "c9772d29f31b3f3cbcb8685eb82c9d6ca0a7d61b19c400af7954046aa30235c1",
-      "packageInputsSha256": "4e750225cd8efad72c8633f046323c5d1a73766668fa81543615caa8a4338e56",
+      "sourceSha256": "7f310170e0fefc5a4de653211e70baa62df6595825a2033a9f897060b5e71113",
+      "packageInputsSha256": "90d3adbe2a800564b13cffcee44e6b98a0830125bb9386a3db874e07b5493080",
       "publish": null
     },
     {
@@ -2380,624 +2380,134 @@
       "primary": [
         {
           "name": "@farmfe/core",
-          "version": "2.0.2",
+          "version": "2.0.3",
           "manifestPath": "packages/core/package.json",
-          "manifestSha256": "436f2ca6ce37fbf78ed9f255f42a2c29ab8dae7d337c05c02b0a48320e76da07",
-          "sourceSha256": "7c9dc4f416731f0ef5b7cd380ef65b310f8446e1b6f25fee6eb68ec20b36c7fa"
-        },
-        {
-          "name": "create-farm",
-          "version": "2.0.2",
-          "manifestPath": "packages/create-farm/package.json",
-          "manifestSha256": "84498ed4c7aaf50f56abaaac1932bbfa2dcd6e9f60bcb2a9889fed6bf1222bc4",
-          "sourceSha256": "d553f0a2cc9b5a1f5d30101b7564364a6a47f038642afa90f20e2d9e34f052cf"
-        },
-        {
-          "name": "@farmfe/plugin-react",
-          "version": "2.0.1",
-          "manifestPath": "rust-plugins/react/package.json",
-          "manifestSha256": "f70fe58c769f37e59ed738672ca23b758641d77b65b33b47f442d2c8fa720291",
-          "sourceSha256": "cd72ecb134f3ce3fa2e301c4c148c66e62dc310d662a1da46e1a41fc65391004"
-        },
-        {
-          "name": "@farmfe/plugin-sass",
-          "version": "2.0.1",
-          "manifestPath": "rust-plugins/sass/package.json",
-          "manifestSha256": "d922d4d1466b9ad9ac10a87d7e019d3ecbfd8686dc813905437e409acb61b765",
-          "sourceSha256": "24425381fb70abe5545894340220c059d58289fe842058b38e8b70f0efae8588"
-        },
-        {
-          "name": "@farmfe/plugin-tailwindcss",
-          "version": "2.0.1",
-          "manifestPath": "rust-plugins/tailwindcss/package.json",
-          "manifestSha256": "d142dcc7ccddd13b6a8f273df0c4e69bad43df4f7ff5d5f99c13e795e6e156b6",
-          "sourceSha256": "23faf250473e7558bdebc66b4c92072d6fd0f2118b1c3ac5030baf9a360d075e"
-        },
-        {
-          "name": "@farmfe/plugin-vue",
-          "version": "2.0.1",
-          "manifestPath": "rust-plugins/vue/package.json",
-          "manifestSha256": "4009579ac6a6b9ff585ba04ad8204c6d2fb568d4e795faf536eff0e38d1ba5fa",
-          "sourceSha256": "472542c016595d77a345c293ab439ef34fa118dcfab752ea6a3fe8ce0245babf"
-        },
-        {
-          "name": "@farmfe/plugin-vue-jsx",
-          "version": "0.0.2",
-          "manifestPath": "rust-plugins/vue-jsx/package.json",
-          "manifestSha256": "bd1dd7d5143fe7096b25dd18e50ee49a7d96c5c40c0148a9ff7b40d3c01cf8af",
-          "sourceSha256": "0265e95efa44f965041f7d437ffe846d8b69ce136a22ab24285d0c4ea989ab06"
-        },
-        {
-          "name": "@farmfe/plugin-worker",
-          "version": "2.0.1",
-          "manifestPath": "rust-plugins/worker/package.json",
-          "manifestSha256": "e4b8f78705b3286213aa819cce0bec27064b5fd79f048c4ab1516ff226bc7240",
-          "sourceSha256": "f56132a9fb18204cb25785af3e6fdc6e805449f4570c5187edb42df6a796389c"
+          "manifestSha256": "8494508d6ada44797c5dcba78ca9a8bd417efcff70bf8842d8c685d780ca998d",
+          "sourceSha256": "4ec797f47eb9ddd20fa9c83d90ab418bd50c04ded683c36ef1028cb4b39d209c"
         },
         {
           "name": "@farmfe/js-plugin-babel",
-          "version": "0.0.6",
+          "version": "0.0.7",
           "manifestPath": "js-plugins/babel/package.json",
-          "manifestSha256": "b7dff273a64228d0afce48982355c3f17d0e070b7a635f9ddc5f8de8839e8877",
-          "sourceSha256": "982273cdb1e24ad6b59831aeab663864aaf6a08a87e40dfb8efbe00bc6f391f6"
+          "manifestSha256": "d0a840b902d76a43f0e123c0c7d6f6917b1cc1176e1f3ff54c530a5cbca5897f",
+          "sourceSha256": "283665df1ef0a304cdfb4bfc8af2b278d9fe943ca7d475883a2b4231aa187e07"
         },
         {
           "name": "@farmfe/js-plugin-less",
-          "version": "2.0.2",
+          "version": "2.0.3",
           "manifestPath": "js-plugins/less/package.json",
-          "manifestSha256": "ddd71a7ba2bf6ad9dbf498f4d1c6da4ee64f3fa2196cce05e36072d2975917cc",
-          "sourceSha256": "b505c658c2b1491d7845616d5a0422d9f1fe3a0227d17641cce63e1b16d67ce3"
+          "manifestSha256": "f6b6f5e7ed0bac2fd29b6ea49b5043962ca4315bafde4285d685e0f47a70be88",
+          "sourceSha256": "65e5324412e0bcdf971b3c1f2cfb235ed22095aeb6766314f51f7c18d7906536"
         },
         {
           "name": "@farmfe/js-plugin-postcss",
-          "version": "2.0.2",
+          "version": "2.0.3",
           "manifestPath": "js-plugins/postcss/package.json",
-          "manifestSha256": "8601c4a011cb73ccb519d1d84ed725e86a6ee50e570adf665724b76fd82cb274",
-          "sourceSha256": "23d84c31b0251b98e1a41c4116ff17be7fdfe0c802fd3f30b4777f918cd5ce5f"
+          "manifestSha256": "6c17a494536b4618e899ffa35499c7597ea409f995b43dd1a224766e9d4bfcd0",
+          "sourceSha256": "82b218b0d666bca5bcb609fcca77d1ef1b599548e1a567fa0a26b4ef40c7d2d3"
         },
         {
           "name": "@farmfe/js-plugin-react-compiler",
-          "version": "0.0.6",
+          "version": "0.0.7",
           "manifestPath": "js-plugins/react-compiler/package.json",
-          "manifestSha256": "f9747c5378c58e580ac973ca817e1fbf3201570d85553e30be0950856e627381",
-          "sourceSha256": "63e538ba17ae5b72c1bcdf5d5a13a97f998daa30dac9897d9b794a26660e3e9a"
+          "manifestSha256": "99f0bf56af06a9e6ee1786b01366ec98902dd517e6b9e911fc35eeeb00f8d5f8",
+          "sourceSha256": "e3f88b65324e11c80a29356ceda5c97247740687c0f8b4d87b00655c08f27af5"
         },
         {
           "name": "@farmfe/js-plugin-sass",
-          "version": "3.0.2",
+          "version": "3.0.3",
           "manifestPath": "js-plugins/sass/package.json",
-          "manifestSha256": "4009a693c1a3680e3706d6cf5d8ff8a37de5c29483a6f440cba82e02f463c3f1",
-          "sourceSha256": "7138e1a2fdfbdb3eb252ee88631aaf1233c8c6131c11a268bc9c724b4351f2f8"
+          "manifestSha256": "0bcd0a8565ce94b5411757e2f3782e4a012a418aeb4dc1d8a05770e4e1e2156b",
+          "sourceSha256": "366d8a3bc85b6ebe54d9c2a4de140943c5c22e49170987fbe3e81d5b889565a5"
         },
         {
           "name": "@farmfe/js-plugin-svgr",
-          "version": "2.0.2",
+          "version": "2.0.3",
           "manifestPath": "js-plugins/svgr/package.json",
-          "manifestSha256": "f3aac8db08b3622b5b407e23b6a95b8808e34ec2f3805d8957167102f9809296",
-          "sourceSha256": "1c7f2660f45fff3b9ab636b5763c39b920298a22f82c47ccaeb94da10418a2de"
+          "manifestSha256": "572613bf17f3e9409b676ca628e2d8551553c206291d56b3bffdee4818d3da79",
+          "sourceSha256": "f5e43f9b6a4f8d21a2f10946c118f62b6eeb1385ddfabfea5961d059370befa5"
         },
         {
           "name": "@farmfe/js-plugin-tailwindcss",
-          "version": "2.0.2",
+          "version": "2.0.3",
           "manifestPath": "js-plugins/tailwindcss/package.json",
-          "manifestSha256": "9f977a6943ad2f05376ebc2eebccd15e9661b40176cefd9fb9f0eaa91ae9a3a8",
-          "sourceSha256": "38c015a2f661d6161f076e615d314c12655aad9323c65978f4d3b2e579aa0820"
+          "manifestSha256": "cf56dd6b5ffd514c07af5ba899f9e942148ddd836e901af37a127aae3cb23151",
+          "sourceSha256": "498f3fd4a752854eb214da6e81daaef3ae667554d4961c6e624229364229234c"
         }
       ],
       "payloads": [
         {
           "name": "@farmfe/core-darwin-arm64",
-          "version": "2.0.2",
+          "version": "2.0.3",
           "owner": "@farmfe/core",
           "platform": "darwin-arm64",
           "manifestPath": "packages/core/npm/darwin-arm64/package.json"
         },
         {
           "name": "@farmfe/core-darwin-x64",
-          "version": "2.0.2",
+          "version": "2.0.3",
           "owner": "@farmfe/core",
           "platform": "darwin-x64",
           "manifestPath": "packages/core/npm/darwin-x64/package.json"
         },
         {
           "name": "@farmfe/core-linux-arm64-gnu",
-          "version": "2.0.2",
+          "version": "2.0.3",
           "owner": "@farmfe/core",
           "platform": "linux-arm64-gnu",
           "manifestPath": "packages/core/npm/linux-arm64-gnu/package.json"
         },
         {
           "name": "@farmfe/core-linux-arm64-musl",
-          "version": "2.0.2",
+          "version": "2.0.3",
           "owner": "@farmfe/core",
           "platform": "linux-arm64-musl",
           "manifestPath": "packages/core/npm/linux-arm64-musl/package.json"
         },
         {
           "name": "@farmfe/core-linux-x64-gnu",
-          "version": "2.0.2",
+          "version": "2.0.3",
           "owner": "@farmfe/core",
           "platform": "linux-x64-gnu",
           "manifestPath": "packages/core/npm/linux-x64-gnu/package.json"
         },
         {
           "name": "@farmfe/core-linux-x64-musl",
-          "version": "2.0.2",
+          "version": "2.0.3",
           "owner": "@farmfe/core",
           "platform": "linux-x64-musl",
           "manifestPath": "packages/core/npm/linux-x64-musl/package.json"
         },
         {
           "name": "@farmfe/core-win32-arm64-msvc",
-          "version": "2.0.2",
+          "version": "2.0.3",
           "owner": "@farmfe/core",
           "platform": "win32-arm64-msvc",
           "manifestPath": "packages/core/npm/win32-arm64-msvc/package.json"
         },
         {
           "name": "@farmfe/core-win32-ia32-msvc",
-          "version": "2.0.2",
+          "version": "2.0.3",
           "owner": "@farmfe/core",
           "platform": "win32-ia32-msvc",
           "manifestPath": "packages/core/npm/win32-ia32-msvc/package.json"
         },
         {
           "name": "@farmfe/core-win32-x64-msvc",
-          "version": "2.0.2",
+          "version": "2.0.3",
           "owner": "@farmfe/core",
           "platform": "win32-x64-msvc",
           "manifestPath": "packages/core/npm/win32-x64-msvc/package.json"
-        },
-        {
-          "name": "create-farm-darwin-arm64",
-          "version": "2.0.2",
-          "owner": "create-farm",
-          "platform": "darwin-arm64",
-          "manifestPath": "packages/create-farm/npm/darwin-arm64/package.json"
-        },
-        {
-          "name": "create-farm-darwin-x64",
-          "version": "2.0.2",
-          "owner": "create-farm",
-          "platform": "darwin-x64",
-          "manifestPath": "packages/create-farm/npm/darwin-x64/package.json"
-        },
-        {
-          "name": "create-farm-linux-arm64-gnu",
-          "version": "2.0.2",
-          "owner": "create-farm",
-          "platform": "linux-arm64-gnu",
-          "manifestPath": "packages/create-farm/npm/linux-arm64-gnu/package.json"
-        },
-        {
-          "name": "create-farm-linux-arm64-musl",
-          "version": "2.0.2",
-          "owner": "create-farm",
-          "platform": "linux-arm64-musl",
-          "manifestPath": "packages/create-farm/npm/linux-arm64-musl/package.json"
-        },
-        {
-          "name": "create-farm-linux-x64-gnu",
-          "version": "2.0.2",
-          "owner": "create-farm",
-          "platform": "linux-x64-gnu",
-          "manifestPath": "packages/create-farm/npm/linux-x64-gnu/package.json"
-        },
-        {
-          "name": "create-farm-linux-x64-musl",
-          "version": "2.0.2",
-          "owner": "create-farm",
-          "platform": "linux-x64-musl",
-          "manifestPath": "packages/create-farm/npm/linux-x64-musl/package.json"
-        },
-        {
-          "name": "create-farm-win32-arm64-msvc",
-          "version": "2.0.2",
-          "owner": "create-farm",
-          "platform": "win32-arm64-msvc",
-          "manifestPath": "packages/create-farm/npm/win32-arm64-msvc/package.json"
-        },
-        {
-          "name": "create-farm-win32-ia32-msvc",
-          "version": "2.0.2",
-          "owner": "create-farm",
-          "platform": "win32-ia32-msvc",
-          "manifestPath": "packages/create-farm/npm/win32-ia32-msvc/package.json"
-        },
-        {
-          "name": "create-farm-win32-x64-msvc",
-          "version": "2.0.2",
-          "owner": "create-farm",
-          "platform": "win32-x64-msvc",
-          "manifestPath": "packages/create-farm/npm/win32-x64-msvc/package.json"
-        },
-        {
-          "name": "@farmfe/plugin-react-darwin-arm64",
-          "version": "2.0.1",
-          "owner": "@farmfe/plugin-react",
-          "platform": "darwin-arm64",
-          "manifestPath": "rust-plugins/react/npm/darwin-arm64/package.json"
-        },
-        {
-          "name": "@farmfe/plugin-react-darwin-x64",
-          "version": "2.0.1",
-          "owner": "@farmfe/plugin-react",
-          "platform": "darwin-x64",
-          "manifestPath": "rust-plugins/react/npm/darwin-x64/package.json"
-        },
-        {
-          "name": "@farmfe/plugin-react-linux-arm64-gnu",
-          "version": "2.0.1",
-          "owner": "@farmfe/plugin-react",
-          "platform": "linux-arm64-gnu",
-          "manifestPath": "rust-plugins/react/npm/linux-arm64-gnu/package.json"
-        },
-        {
-          "name": "@farmfe/plugin-react-linux-arm64-musl",
-          "version": "2.0.1",
-          "owner": "@farmfe/plugin-react",
-          "platform": "linux-arm64-musl",
-          "manifestPath": "rust-plugins/react/npm/linux-arm64-musl/package.json"
-        },
-        {
-          "name": "@farmfe/plugin-react-linux-x64-gnu",
-          "version": "2.0.1",
-          "owner": "@farmfe/plugin-react",
-          "platform": "linux-x64-gnu",
-          "manifestPath": "rust-plugins/react/npm/linux-x64-gnu/package.json"
-        },
-        {
-          "name": "@farmfe/plugin-react-linux-x64-musl",
-          "version": "2.0.1",
-          "owner": "@farmfe/plugin-react",
-          "platform": "linux-x64-musl",
-          "manifestPath": "rust-plugins/react/npm/linux-x64-musl/package.json"
-        },
-        {
-          "name": "@farmfe/plugin-react-win32-arm64-msvc",
-          "version": "2.0.1",
-          "owner": "@farmfe/plugin-react",
-          "platform": "win32-arm64-msvc",
-          "manifestPath": "rust-plugins/react/npm/win32-arm64-msvc/package.json"
-        },
-        {
-          "name": "@farmfe/plugin-react-win32-ia32-msvc",
-          "version": "2.0.1",
-          "owner": "@farmfe/plugin-react",
-          "platform": "win32-ia32-msvc",
-          "manifestPath": "rust-plugins/react/npm/win32-ia32-msvc/package.json"
-        },
-        {
-          "name": "@farmfe/plugin-react-win32-x64-msvc",
-          "version": "2.0.1",
-          "owner": "@farmfe/plugin-react",
-          "platform": "win32-x64-msvc",
-          "manifestPath": "rust-plugins/react/npm/win32-x64-msvc/package.json"
-        },
-        {
-          "name": "@farmfe/plugin-sass-darwin-arm64",
-          "version": "2.0.1",
-          "owner": "@farmfe/plugin-sass",
-          "platform": "darwin-arm64",
-          "manifestPath": "rust-plugins/sass/npm/darwin-arm64/package.json"
-        },
-        {
-          "name": "@farmfe/plugin-sass-darwin-x64",
-          "version": "2.0.1",
-          "owner": "@farmfe/plugin-sass",
-          "platform": "darwin-x64",
-          "manifestPath": "rust-plugins/sass/npm/darwin-x64/package.json"
-        },
-        {
-          "name": "@farmfe/plugin-sass-linux-arm64-gnu",
-          "version": "2.0.1",
-          "owner": "@farmfe/plugin-sass",
-          "platform": "linux-arm64-gnu",
-          "manifestPath": "rust-plugins/sass/npm/linux-arm64-gnu/package.json"
-        },
-        {
-          "name": "@farmfe/plugin-sass-linux-arm64-musl",
-          "version": "2.0.1",
-          "owner": "@farmfe/plugin-sass",
-          "platform": "linux-arm64-musl",
-          "manifestPath": "rust-plugins/sass/npm/linux-arm64-musl/package.json"
-        },
-        {
-          "name": "@farmfe/plugin-sass-linux-x64-gnu",
-          "version": "2.0.1",
-          "owner": "@farmfe/plugin-sass",
-          "platform": "linux-x64-gnu",
-          "manifestPath": "rust-plugins/sass/npm/linux-x64-gnu/package.json"
-        },
-        {
-          "name": "@farmfe/plugin-sass-linux-x64-musl",
-          "version": "2.0.1",
-          "owner": "@farmfe/plugin-sass",
-          "platform": "linux-x64-musl",
-          "manifestPath": "rust-plugins/sass/npm/linux-x64-musl/package.json"
-        },
-        {
-          "name": "@farmfe/plugin-sass-win32-arm64-msvc",
-          "version": "2.0.1",
-          "owner": "@farmfe/plugin-sass",
-          "platform": "win32-arm64-msvc",
-          "manifestPath": "rust-plugins/sass/npm/win32-arm64-msvc/package.json"
-        },
-        {
-          "name": "@farmfe/plugin-sass-win32-ia32-msvc",
-          "version": "2.0.1",
-          "owner": "@farmfe/plugin-sass",
-          "platform": "win32-ia32-msvc",
-          "manifestPath": "rust-plugins/sass/npm/win32-ia32-msvc/package.json"
-        },
-        {
-          "name": "@farmfe/plugin-sass-win32-x64-msvc",
-          "version": "2.0.1",
-          "owner": "@farmfe/plugin-sass",
-          "platform": "win32-x64-msvc",
-          "manifestPath": "rust-plugins/sass/npm/win32-x64-msvc/package.json"
-        },
-        {
-          "name": "@farmfe/plugin-tailwindcss-darwin-arm64",
-          "version": "2.0.1",
-          "owner": "@farmfe/plugin-tailwindcss",
-          "platform": "darwin-arm64",
-          "manifestPath": "rust-plugins/tailwindcss/npm/darwin-arm64/package.json"
-        },
-        {
-          "name": "@farmfe/plugin-tailwindcss-darwin-x64",
-          "version": "2.0.1",
-          "owner": "@farmfe/plugin-tailwindcss",
-          "platform": "darwin-x64",
-          "manifestPath": "rust-plugins/tailwindcss/npm/darwin-x64/package.json"
-        },
-        {
-          "name": "@farmfe/plugin-tailwindcss-linux-arm64-gnu",
-          "version": "2.0.1",
-          "owner": "@farmfe/plugin-tailwindcss",
-          "platform": "linux-arm64-gnu",
-          "manifestPath": "rust-plugins/tailwindcss/npm/linux-arm64-gnu/package.json"
-        },
-        {
-          "name": "@farmfe/plugin-tailwindcss-linux-arm64-musl",
-          "version": "2.0.1",
-          "owner": "@farmfe/plugin-tailwindcss",
-          "platform": "linux-arm64-musl",
-          "manifestPath": "rust-plugins/tailwindcss/npm/linux-arm64-musl/package.json"
-        },
-        {
-          "name": "@farmfe/plugin-tailwindcss-linux-x64-gnu",
-          "version": "2.0.1",
-          "owner": "@farmfe/plugin-tailwindcss",
-          "platform": "linux-x64-gnu",
-          "manifestPath": "rust-plugins/tailwindcss/npm/linux-x64-gnu/package.json"
-        },
-        {
-          "name": "@farmfe/plugin-tailwindcss-linux-x64-musl",
-          "version": "2.0.1",
-          "owner": "@farmfe/plugin-tailwindcss",
-          "platform": "linux-x64-musl",
-          "manifestPath": "rust-plugins/tailwindcss/npm/linux-x64-musl/package.json"
-        },
-        {
-          "name": "@farmfe/plugin-tailwindcss-win32-arm64-msvc",
-          "version": "2.0.1",
-          "owner": "@farmfe/plugin-tailwindcss",
-          "platform": "win32-arm64-msvc",
-          "manifestPath": "rust-plugins/tailwindcss/npm/win32-arm64-msvc/package.json"
-        },
-        {
-          "name": "@farmfe/plugin-tailwindcss-win32-ia32-msvc",
-          "version": "2.0.1",
-          "owner": "@farmfe/plugin-tailwindcss",
-          "platform": "win32-ia32-msvc",
-          "manifestPath": "rust-plugins/tailwindcss/npm/win32-ia32-msvc/package.json"
-        },
-        {
-          "name": "@farmfe/plugin-tailwindcss-win32-x64-msvc",
-          "version": "2.0.1",
-          "owner": "@farmfe/plugin-tailwindcss",
-          "platform": "win32-x64-msvc",
-          "manifestPath": "rust-plugins/tailwindcss/npm/win32-x64-msvc/package.json"
-        },
-        {
-          "name": "@farmfe/plugin-vue-darwin-arm64",
-          "version": "2.0.1",
-          "owner": "@farmfe/plugin-vue",
-          "platform": "darwin-arm64",
-          "manifestPath": "rust-plugins/vue/npm/darwin-arm64/package.json"
-        },
-        {
-          "name": "@farmfe/plugin-vue-darwin-x64",
-          "version": "2.0.1",
-          "owner": "@farmfe/plugin-vue",
-          "platform": "darwin-x64",
-          "manifestPath": "rust-plugins/vue/npm/darwin-x64/package.json"
-        },
-        {
-          "name": "@farmfe/plugin-vue-linux-arm64-gnu",
-          "version": "2.0.1",
-          "owner": "@farmfe/plugin-vue",
-          "platform": "linux-arm64-gnu",
-          "manifestPath": "rust-plugins/vue/npm/linux-arm64-gnu/package.json"
-        },
-        {
-          "name": "@farmfe/plugin-vue-linux-arm64-musl",
-          "version": "2.0.1",
-          "owner": "@farmfe/plugin-vue",
-          "platform": "linux-arm64-musl",
-          "manifestPath": "rust-plugins/vue/npm/linux-arm64-musl/package.json"
-        },
-        {
-          "name": "@farmfe/plugin-vue-linux-x64-gnu",
-          "version": "2.0.1",
-          "owner": "@farmfe/plugin-vue",
-          "platform": "linux-x64-gnu",
-          "manifestPath": "rust-plugins/vue/npm/linux-x64-gnu/package.json"
-        },
-        {
-          "name": "@farmfe/plugin-vue-linux-x64-musl",
-          "version": "2.0.1",
-          "owner": "@farmfe/plugin-vue",
-          "platform": "linux-x64-musl",
-          "manifestPath": "rust-plugins/vue/npm/linux-x64-musl/package.json"
-        },
-        {
-          "name": "@farmfe/plugin-vue-win32-arm64-msvc",
-          "version": "2.0.1",
-          "owner": "@farmfe/plugin-vue",
-          "platform": "win32-arm64-msvc",
-          "manifestPath": "rust-plugins/vue/npm/win32-arm64-msvc/package.json"
-        },
-        {
-          "name": "@farmfe/plugin-vue-win32-ia32-msvc",
-          "version": "2.0.1",
-          "owner": "@farmfe/plugin-vue",
-          "platform": "win32-ia32-msvc",
-          "manifestPath": "rust-plugins/vue/npm/win32-ia32-msvc/package.json"
-        },
-        {
-          "name": "@farmfe/plugin-vue-win32-x64-msvc",
-          "version": "2.0.1",
-          "owner": "@farmfe/plugin-vue",
-          "platform": "win32-x64-msvc",
-          "manifestPath": "rust-plugins/vue/npm/win32-x64-msvc/package.json"
-        },
-        {
-          "name": "@farmfe/plugin-vue-jsx-darwin-arm64",
-          "version": "0.0.2",
-          "owner": "@farmfe/plugin-vue-jsx",
-          "platform": "darwin-arm64",
-          "manifestPath": "rust-plugins/vue-jsx/npm/darwin-arm64/package.json"
-        },
-        {
-          "name": "@farmfe/plugin-vue-jsx-darwin-x64",
-          "version": "0.0.2",
-          "owner": "@farmfe/plugin-vue-jsx",
-          "platform": "darwin-x64",
-          "manifestPath": "rust-plugins/vue-jsx/npm/darwin-x64/package.json"
-        },
-        {
-          "name": "@farmfe/plugin-vue-jsx-linux-arm64-gnu",
-          "version": "0.0.2",
-          "owner": "@farmfe/plugin-vue-jsx",
-          "platform": "linux-arm64-gnu",
-          "manifestPath": "rust-plugins/vue-jsx/npm/linux-arm64-gnu/package.json"
-        },
-        {
-          "name": "@farmfe/plugin-vue-jsx-linux-arm64-musl",
-          "version": "0.0.2",
-          "owner": "@farmfe/plugin-vue-jsx",
-          "platform": "linux-arm64-musl",
-          "manifestPath": "rust-plugins/vue-jsx/npm/linux-arm64-musl/package.json"
-        },
-        {
-          "name": "@farmfe/plugin-vue-jsx-linux-x64-gnu",
-          "version": "0.0.2",
-          "owner": "@farmfe/plugin-vue-jsx",
-          "platform": "linux-x64-gnu",
-          "manifestPath": "rust-plugins/vue-jsx/npm/linux-x64-gnu/package.json"
-        },
-        {
-          "name": "@farmfe/plugin-vue-jsx-linux-x64-musl",
-          "version": "0.0.2",
-          "owner": "@farmfe/plugin-vue-jsx",
-          "platform": "linux-x64-musl",
-          "manifestPath": "rust-plugins/vue-jsx/npm/linux-x64-musl/package.json"
-        },
-        {
-          "name": "@farmfe/plugin-vue-jsx-win32-arm64-msvc",
-          "version": "0.0.2",
-          "owner": "@farmfe/plugin-vue-jsx",
-          "platform": "win32-arm64-msvc",
-          "manifestPath": "rust-plugins/vue-jsx/npm/win32-arm64-msvc/package.json"
-        },
-        {
-          "name": "@farmfe/plugin-vue-jsx-win32-ia32-msvc",
-          "version": "0.0.2",
-          "owner": "@farmfe/plugin-vue-jsx",
-          "platform": "win32-ia32-msvc",
-          "manifestPath": "rust-plugins/vue-jsx/npm/win32-ia32-msvc/package.json"
-        },
-        {
-          "name": "@farmfe/plugin-vue-jsx-win32-x64-msvc",
-          "version": "0.0.2",
-          "owner": "@farmfe/plugin-vue-jsx",
-          "platform": "win32-x64-msvc",
-          "manifestPath": "rust-plugins/vue-jsx/npm/win32-x64-msvc/package.json"
-        },
-        {
-          "name": "@farmfe/plugin-worker-darwin-arm64",
-          "version": "2.0.1",
-          "owner": "@farmfe/plugin-worker",
-          "platform": "darwin-arm64",
-          "manifestPath": "rust-plugins/worker/npm/darwin-arm64/package.json"
-        },
-        {
-          "name": "@farmfe/plugin-worker-darwin-x64",
-          "version": "2.0.1",
-          "owner": "@farmfe/plugin-worker",
-          "platform": "darwin-x64",
-          "manifestPath": "rust-plugins/worker/npm/darwin-x64/package.json"
-        },
-        {
-          "name": "@farmfe/plugin-worker-linux-arm64-gnu",
-          "version": "2.0.1",
-          "owner": "@farmfe/plugin-worker",
-          "platform": "linux-arm64-gnu",
-          "manifestPath": "rust-plugins/worker/npm/linux-arm64-gnu/package.json"
-        },
-        {
-          "name": "@farmfe/plugin-worker-linux-arm64-musl",
-          "version": "2.0.1",
-          "owner": "@farmfe/plugin-worker",
-          "platform": "linux-arm64-musl",
-          "manifestPath": "rust-plugins/worker/npm/linux-arm64-musl/package.json"
-        },
-        {
-          "name": "@farmfe/plugin-worker-linux-x64-gnu",
-          "version": "2.0.1",
-          "owner": "@farmfe/plugin-worker",
-          "platform": "linux-x64-gnu",
-          "manifestPath": "rust-plugins/worker/npm/linux-x64-gnu/package.json"
-        },
-        {
-          "name": "@farmfe/plugin-worker-linux-x64-musl",
-          "version": "2.0.1",
-          "owner": "@farmfe/plugin-worker",
-          "platform": "linux-x64-musl",
-          "manifestPath": "rust-plugins/worker/npm/linux-x64-musl/package.json"
-        },
-        {
-          "name": "@farmfe/plugin-worker-win32-arm64-msvc",
-          "version": "2.0.1",
-          "owner": "@farmfe/plugin-worker",
-          "platform": "win32-arm64-msvc",
-          "manifestPath": "rust-plugins/worker/npm/win32-arm64-msvc/package.json"
-        },
-        {
-          "name": "@farmfe/plugin-worker-win32-ia32-msvc",
-          "version": "2.0.1",
-          "owner": "@farmfe/plugin-worker",
-          "platform": "win32-ia32-msvc",
-          "manifestPath": "rust-plugins/worker/npm/win32-ia32-msvc/package.json"
-        },
-        {
-          "name": "@farmfe/plugin-worker-win32-x64-msvc",
-          "version": "2.0.1",
-          "owner": "@farmfe/plugin-worker",
-          "platform": "win32-x64-msvc",
-          "manifestPath": "rust-plugins/worker/npm/win32-x64-msvc/package.json"
         }
       ]
     },
     "cargo": [],
     "counts": {
-      "primary": 15,
-      "payloads": 72,
-      "total": 87
+      "primary": 8,
+      "payloads": 9,
+      "total": 17
     },
-    "releaseIdentity": "v2.0.2",
+    "releaseIdentity": "v2.0.3",
     "reuseNpm": [],
     "reuseRust": []
   }

@@ -1,22 +1,26 @@
 {
   "schemaVersion": 1,
   "mode": "changesets",
-  "baseSHA": "ccc9ffe8ff367c1da77bd4e8b53b2ee6530ffa29",
-  "sourceHeadSHA": "5880486f514b43c6d908957b266eaf6d40040e11",
-  "officialPlanSha256": "e44b54c0e5ab9c3824a94cc79e79ce6cde92f18ae4bd46688119ef4e2c244476",
-  "planSha256": "1b6c43c0a4ab941b42a5481e039ec3f05db93034da3ea17aedbd3cb9fb9d3122",
+  "baseSHA": "2eaca3c237e18069b6b0f677af59786eccefbf46",
+  "sourceHeadSHA": "5d2cfabcec73d6f36a484a7159f92d5b3bbdccf5",
+  "officialPlanSha256": "d5c9779e42352470bdeee28c693333624e772c4ff94474cee28728966991c731",
+  "planSha256": "933c9f4ffb92b0be985134c28489250ed239d49179746863df7a1cae6e73e7a5",
   "consumed": [
     {
-      "id": "experimental-module-federation",
-      "sha256": "e864075e0081787ff93bef95d2f71e84538aa7a9a80d7761dd5c2e6b22a3289d"
+      "id": "mf-201",
+      "sha256": "3ec527958419c7f3e848cdb71eaa55585272b4cfc16f1b5aed3b2f2412dca3a8"
     },
     {
-      "id": "preserve-native-singleton-selection",
-      "sha256": "0b5f51dde13848e3a5ea62b9b03b57c985a7cf3680beaefa18eeac77a995d047"
+      "id": "mf-ordinary-imports",
+      "sha256": "fcf092587ccdf438bb371571793a5bf1d2c22f35299a2b1a60294ec2ac5d50ef"
     },
     {
-      "id": "steady-vue-template",
-      "sha256": "87b96b40564fdcde6b9ebee9938b2a1d5cf538bc455e57cc65e9a8d795948602"
+      "id": "reuse-css-resource-lookups",
+      "sha256": "6a2faa7ab8281d71a87c879e28ff6902eef43524d124833f23ebc1464ee73441"
+    },
+    {
+      "id": "review-native-federation-package",
+      "sha256": "01742e4bdbd919643654a7b007a34a84cac4908f95308cee77f9fb6006a440ea"
     }
   ]
 }
