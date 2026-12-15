@@ -70,7 +70,10 @@ class Fixture(unittest.TestCase):
             'GITHUB_RUN_ID': str(CURRENT), 'MF_PRODUCER_RUN': str(PRODUCER), 'MF_PRODUCER_ATTEMPT': '1',
             'MF_ARTIFACT_ID': str(ARTIFACT)}
         self.sync_digest()
-        self.registry, self.public_sha = None, None
+        self.registry = {'name': m.NAME, 'dist-tags': {'latest': m.PREVIOUS},
+                         'versions': {m.PREVIOUS: copy.deepcopy(PROVENANCE)}}
+        self.registry['versions'][m.PREVIOUS]['dist']['integrity'] = m.PREVIOUS_INTEGRITY
+        self.public_sha = None
         self.transport = SimpleNamespace(get=self.get, archive=lambda _: self.zipped)
         self.reader = SimpleNamespace(json=self.packument)
 
@@ -159,8 +162,6 @@ class Fixture(unittest.TestCase):
     def go(self, token=None, *, submit=False, make_writer=None, pin=None):
         def no_writer(*_):
             raise AssertionError('No writer may be constructed')
-        if submit and pin is None:
-            pin = self.pin()
         return m.run(self.env, self.output, token, submit=submit, git=lambda: list(self.current), transport=self.transport,
                      reader=self.reader, verify=lambda row: self.public_sha == row['archiveSha256'],
                      make_writer=make_writer or no_writer, sleep=lambda _: None,
@@ -374,8 +375,8 @@ class MfFirstUpload(Fixture):
         self.assertIn("github.ref_protected && github.run_attempt == 1", workflow)
         self.assertIn('default: false', workflow)
         self.assertIn(m.SUBMIT_TITLE, workflow)
-        for key in m.PIN_KEYS[2:]:
-            self.assertIn(f"default: '{m.REVIEWED_PIN[key]}'", workflow)
+        self.assertNotIn("default: '", workflow)
+        self.assertIn(m.VERSION, workflow)
         self.assertIn('permissions: {}', workflow)
         self.assertNotIn('contents: write', workflow)
         self.assertNotIn('--provenance=false', workflow)
@@ -396,15 +397,18 @@ class MfFirstUpload(Fixture):
 class MfPinnedBuild(Fixture):
     """The one signed build at SOURCE stays usable after a reviewed handoff commit LATER advances main."""
 
-    def test_real_pin_bound_to_hosted_dry_run_and_submit_requires_one(self):
-        self.assertEqual(m.REVIEWED_PIN['artifactId'], 16703364552)
-        self.assertEqual(m.REVIEWED_PIN['run'], 49179710072)
-        self.assertEqual(m.REVIEWED_PIN['artifactSha256'], '5b484d3d61a2b9f65a44fb6e667db61172b88ca4c1106c62fde6e5d5f17daed9')
-        self.assertIs(m.run.__kwdefaults__['pin'], m.REVIEWED_PIN)
-        self.submit_mode()
-        with self.assertRaisesRegex(ValueError, 'reviewed pin'):
-            m.run(self.env, self.output, 'synthetic', submit=True, git=lambda: list(self.current), transport=self.transport,
-                  reader=self.reader, proof_provider=self.provider, pin=None)
+    def test_patch_requires_exact_predecessor(self):
+        original = self.registry
+        for bad in [None, {'name': m.NAME}, {**original, 'dist-tags': {'latest': '2.0.2'}},
+                    {**original, 'versions': {m.PREVIOUS: PROVENANCE}}]:
+            self.registry = bad
+            with self.assertRaises(ValueError):
+                self.go()
+
+    def test_current_main_artifact_selected_without_old_release_defaults(self):
+        self.assertIsNone(m.run.__kwdefaults__['pin'])
+        self.assertEqual(m.VERSION, '2.0.1')
+        self.assertEqual(self.go()['buildSourceSHA'], SOURCE)
 
     def test_unpinned_run_never_accepts_a_build_of_an_older_commit(self):
         self.advance_main()
@@ -427,6 +431,28 @@ class MfPinnedBuild(Fixture):
         self.assertEqual(runs, {str(PRODUCER)})
         self.assertFalse(any('/actions/workflows/mf-bundle-candidate' in route for route in seen))
 
+    def test_current_main_waits_for_replication_without_a_second_upload(self):
+        self.submit_mode()
+        calls = []
+        class Writer:
+            def __init__(self, *_): pass
+            def publish_with_provenance(inner, row, body, oidc, before_submit):
+                before_submit()
+                calls.append(row['version'])
+            def close(inner): pass
+        observations = []
+        def delayed_read(url):
+            if calls:
+                observations.append(url)
+                if len(observations) == 9:
+                    self.publish_registry()
+            return self.packument(url)
+        self.reader.json = delayed_read
+        report = self.go('synthetic', submit=True, make_writer=Writer)
+        self.assertEqual(report['package']['status'], 'published')
+        self.assertEqual(calls, ['2.0.1'])
+        self.assertEqual(len(observations), 9)
+
     def test_pinned_submit_publishes_the_original_bytes_once(self):
         self.advance_main()
         self.submit_mode()
@@ -436,7 +462,7 @@ class MfPinnedBuild(Fixture):
             def publish_with_provenance(inner, row, body, oidc, before_submit):
                 before_submit(); calls.append(hashlib.sha256(body).hexdigest()); self.publish_registry()
             def close(inner): pass
-        report = self.go('synthetic', submit=True, make_writer=Writer)
+        report = self.go('synthetic', submit=True, make_writer=Writer, pin=self.pin())
         self.assertEqual(report['package']['status'], 'published')
         self.assertEqual(calls, [hashlib.sha256(self.tgz).hexdigest()])
 

@@ -53,8 +53,8 @@ function fixture(t) {
 test('packs one exact public name, three embedded assets and no source or scripts', async t => {
   const f = fixture(t), receipt = prepareMfBundle(f);
   assert.equal(receipt.name, owner);
-  assert.equal(receipt.version, '2.0.0');
-  assert.equal(receipt.file, 'farmfe-plugin-module-federation-2.0.0.tgz');
+  assert.equal(receipt.version, '2.0.1');
+  assert.equal(receipt.file, 'farmfe-plugin-module-federation-2.0.1.tgz');
   assert.equal(receipt.licenseReviewComplete, false);
   assert.equal(receipt.publicationAuthorized, false);
   assert.equal(receipt.published, false);
@@ -62,9 +62,9 @@ test('packs one exact public name, three embedded assets and no source or script
   assert.deepEqual(readMfBundleForTest(f.directory, f.output), receipt);
   const files = archiveFiles(fs.readFileSync(path.join(f.output, receipt.file)));
   const manifest = JSON.parse(files.get('package/package.json'));
-  assert.equal(manifest.version, '2.0.0');
+  assert.equal(manifest.version, '2.0.1');
   assert.deepEqual(manifest.peerDependencies, { '@farmfe/core': '~2.0.2' });
-  assert.match(files.get('package/README.md').toString('utf8'), /@farmfe\/plugin-module-federation@2\.0\.0/);
+  assert.match(files.get('package/README.md').toString('utf8'), /@farmfe\/plugin-module-federation@2\.0\.1/);
   for (const key of ['scripts', 'optionalDependencies', 'publishConfig', 'private']) assert.equal(manifest[key], undefined);
   const installed = path.join(f.root, 'node_modules', owner);
   for (const [name, bytes] of files) {
@@ -163,8 +163,8 @@ test('sealed candidate recheck rejects bit flips', t => {
 test('rejects a candidate receipt for the previous proposed package version', t => {
   const f = fixture(t), receipt = prepareMfBundle(f);
   const receiptPath = path.join(f.output, 'receipt.json');
-  fs.writeFileSync(receiptPath, JSON.stringify({ ...receipt, version: '0.1.0' }));
-  assert.throws(() => readMfBundleForTest(f.directory, f.output), /2\.0\.0/);
+  fs.writeFileSync(receiptPath, JSON.stringify({ ...receipt, version: '2.0.0' }));
+  assert.throws(() => readMfBundleForTest(f.directory, f.output), /2\.0\.1/);
 });
 
 test('hashes smartstring LICENCE.md without broadening matching or changing bytes', t => {

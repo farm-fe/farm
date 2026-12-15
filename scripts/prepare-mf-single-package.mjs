@@ -11,7 +11,7 @@ import { resolveNpmCli } from './v2-npm-cli.mjs';
 import { hostNativeTarget } from '../rust-plugins/module-federation/scripts/native-platform.mjs';
 
 export const owner = '@farmfe/plugin-module-federation';
-export const version = '2.0.0';
+export const version = '2.0.1';
 const archiveName = `farmfe-plugin-module-federation-${version}.tgz`;
 export const corePeer = '~2.0.2';
 export const targets = Object.freeze({
