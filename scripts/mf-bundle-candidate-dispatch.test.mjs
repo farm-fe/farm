@@ -12,7 +12,7 @@ const raw = fs.readFileSync(file, 'utf8');
 const workflow = YAML.parse(raw);
 const guardStep = workflow.jobs.guard.steps[0];
 const MAIN = 'a'.repeat(40);
-const SCOPE = '@farmfe/plugin-module-federation@2.0.0';
+const SCOPE = '@farmfe/plugin-module-federation@2.0.1';
 
 // Run the committed guard script, as GitHub runs it, with `git` replaced by a stub that prints `remoteMain`.
 function runGuard(overrides = {}, remoteMain = MAIN, gitExit = 0) {
@@ -37,7 +37,7 @@ function runGuard(overrides = {}, remoteMain = MAIN, gitExit = 0) {
 test('positive: fixed MF scope dispatched at exact protected main is accepted', () => {
   const result = runGuard();
   assert.equal(result.status, 0, result.stderr);
-  assert.match(result.stdout, /Dispatch accepted: @farmfe\/plugin-module-federation@2\.0\.0 at protected main a{40}/);
+  assert.match(result.stdout, /Dispatch accepted: @farmfe\/plugin-module-federation@2\.0\.1 at protected main a{40}/);
 });
 
 const refusals = {
@@ -45,12 +45,12 @@ const refusals = {
   'other repository id': { GITHUB_REPOSITORY_ID: '1' },
   'other event': { GITHUB_EVENT_NAME: 'push' },
   'non-main branch': { GITHUB_REF: 'refs/heads/topic' },
-  'tag ref': { GITHUB_REF: 'refs/tags/v2.0.0' },
+  'tag ref': { GITHUB_REF: 'refs/tags/v2.0.1' },
   'unprotected ref': { GITHUB_REF_PROTECTED: 'false' },
   'workflow file from another ref': { GITHUB_WORKFLOW_REF: 'farm-fe/farm/.github/workflows/mf-bundle-candidate.yaml@refs/heads/topic' },
   'workflow sha differs': { GITHUB_WORKFLOW_SHA: 'b'.repeat(40) },
   'rerun attempt': { GITHUB_RUN_ATTEMPT: '2' },
-  'other package': { PACKAGE: '@farmfe/plugin-module-federation@2.0.1' },
+  'other package': { PACKAGE: '@farmfe/plugin-module-federation@2.0.2' },
   'empty package': { PACKAGE: '' },
   'source sha differs': { SOURCE_SHA: 'c'.repeat(40) },
   'short source sha': { SOURCE_SHA: 'a'.repeat(7) },
@@ -170,7 +170,7 @@ test('seal only on an exact farm-fe/farm main push after the bundle and every cl
     'pull request targeting main ref': { event: 'pull_request' },
     'manual dispatch at main': { event: 'workflow_dispatch' },
     'push to another branch': { ref: 'refs/heads/topic' },
-    'push of a tag': { ref: 'refs/tags/v2.0.0' },
+    'push of a tag': { ref: 'refs/tags/v2.0.1' },
     'fork repository': { repository: 'someone/farm' },
     'bundle failed': { bundle: 'failure' },
     'bundle skipped': { bundle: 'skipped' },

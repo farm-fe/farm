@@ -49,7 +49,7 @@ on:
         type: choice
         required: true
         options:
-          - '@farmfe/plugin-module-federation@2.0.0'
+          - '@farmfe/plugin-module-federation@2.0.1'
       source_sha:
         description: Exact protected main commit being dispatched
         type: string
@@ -80,7 +80,7 @@ jobs:
           [[ "$GITHUB_WORKFLOW_REF" == 'farm-fe/farm/.github/workflows/mf-bundle-candidate.yaml@refs/heads/main' ]] || fail 'workflow ref'
           [[ "$GITHUB_WORKFLOW_SHA" == "$GITHUB_SHA" ]] || fail 'workflow sha'
           [[ "$GITHUB_RUN_ATTEMPT" == 1 ]] || fail 'rerun attempt'
-          [[ "$PACKAGE" == '@farmfe/plugin-module-federation@2.0.0' ]] || fail 'package scope'
+          [[ "$PACKAGE" == '@farmfe/plugin-module-federation@2.0.1' ]] || fail 'package scope'
           [[ "$SOURCE_SHA" =~ ^[0-9a-f]{40}$ ]] || fail 'source sha format'
           [[ "$SOURCE_SHA" == "$GITHUB_SHA" ]] || fail 'source sha differs from dispatched commit'
           remote="$(GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null GIT_TERMINAL_PROMPT=0 \

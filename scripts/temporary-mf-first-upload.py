@@ -1,4 +1,4 @@
-"""Fixed-scope first upload of @farmfe/plugin-module-federation@2.0.0 from one exact signed protected-main push build.
+"""Fixed-scope patch release of @farmfe/plugin-module-federation@2.0.1 from one exact signed protected-main push build.
 
 Reuses the existing first-upload token mechanism (temporary-new-packages.NewPackageWriter: isolated HOME,
 token-only userconfig, controlled npm) but never its no-provenance publish: the only upload path is
@@ -38,12 +38,12 @@ best, publisher, entry, check = tnp.best, tnp.publisher, tnp.entry, tnp.check
 REPOSITORY, REPOSITORY_ID = 'farm-fe/farm', '507542208'
 WORKFLOW = '.github/workflows/mf-first-upload-publish.yaml'
 JOB = 'publish-mf'
-SUBMIT_TITLE = 'MF 2.0.0 first upload (submit)'
-DRY_TITLE = 'MF 2.0.0 first upload (dry run)'
-NAME, VERSION = '@farmfe/plugin-module-federation', '2.0.0'
+SUBMIT_TITLE = 'MF 2.0.1 patch release (submit)'
+DRY_TITLE = 'MF 2.0.1 patch release (dry run)'
+NAME, VERSION = '@farmfe/plugin-module-federation', '2.0.1'
 PRODUCER = provenance.CALLERS['mf']  # sealed only on a main push; a manual dispatch of it is never accepted
 CONSUMER_JOBS = tuple('clean-consumers (' + name + ')' for name in ('ubuntu-24.04', 'macos-latest', 'windows-latest'))
-TARBALL = 'farmfe-plugin-module-federation-2.0.0.tgz'
+TARBALL = 'farmfe-plugin-module-federation-2.0.1.tgz'
 ABIS = ('darwin-arm64', 'linux-x64-gnu', 'win32-x64-msvc')
 MEMBERS = frozenset({TARBALL, 'receipt.json', *('legal-inputs-' + abi + '.json' for abi in ABIS)})
 RECEIPT_KEYS = frozenset({'schemaVersion', 'name', 'version', 'file', 'sha256', 'size', 'sourceCommit', 'sourceTree',
@@ -58,14 +58,8 @@ OIDC_ENV = ('CI', 'GITHUB_ACTIONS', 'GITHUB_SERVER_URL', 'GITHUB_REPOSITORY', 'G
 PUBLISH_ARGS = ('publish', '<archive>', '--ignore-scripts', '--access', 'public', '--tag', 'latest',
                 '--provenance', '--registry=' + tnp.REGISTRY, '--fetch-retries=0')
 SHA = re.compile(r'[0-9a-f]{40}')
-# Fixed by the owner for this one initial upload. The signed producer was verified
-# in hosted dry run 49233716292. Recheck the signature and main history on every run.
-REVIEWED_PIN = {'sourceSHA': '1902e613264820dd574e13726b9b77c4abae8b96',
- 'sourceTree': '3e15c2238c311e335e0af9ea3362b27296ad5e03',
- 'run': 49179710072,
- 'attempt': 1,
- 'artifactId': 16703364552,
- 'artifactSha256': '5b484d3d61a2b9f65a44fb6e667db61172b88ca4c1106c62fde6e5d5f17daed9'}
+PREVIOUS = '2.0.0'
+PREVIOUS_INTEGRITY = 'sha512-oIIzyvTswkfW34YWPG3D2Sh+4sGOnTsfBnalZq/uXNhoWVnsjPGnZLdv4j9lZkBAhwFPY2jlQ3Iqr1GGexy3Lw=='
 PIN_KEYS = ('sourceSHA', 'sourceTree', 'run', 'attempt', 'artifactId', 'artifactSha256')
 # The producer's push paths: any change to these after the pinned build makes that build stale.
 BUILD_INPUTS = ('.github/workflows/mf-bundle-*.yaml', 'rust-plugins/module-federation/**', 'scripts/prepare-mf-single-package*',
@@ -237,7 +231,13 @@ def registry_state(reader, row):
         raise ValueError('Registry package lookup failed') from None
     check(data.get('name') == row['name'], 'Registry package identity differs')
     version = (data.get('versions') or {}).get(row['version'])
-    return ('version-exists', version) if version is not None else ('name-exists', None)
+    if version is not None:
+        return 'version-exists', version
+    previous = (data.get('versions') or {}).get(PREVIOUS) or {}
+    check((data.get('dist-tags') or {}).get('latest') == PREVIOUS
+          and (previous.get('dist') or {}).get('integrity') == PREVIOUS_INTEGRITY
+          and has_provenance(previous), 'Expected the signed 2.0.0 predecessor at latest')
+    return 'upgrade', None
 
 
 def has_provenance(version):
@@ -247,8 +247,7 @@ def has_provenance(version):
 
 def run(environment, output, token, *, submit, git=default_git, transport=None, reader=None, verify=None,
         make_writer=ProvenanceWriter, sleep=time.sleep, proof_provider=None,
-        pin=REVIEWED_PIN):
-    check(not submit or pin is not None, 'Submission requires the reviewed pin of the one signed MF build')
+        pin=None):
     report = {'kind': 'mf-first-upload', 'schemaVersion': 1, 'mode': 'submit' if submit else 'dry-run',
               'complete': False, 'success': False,
               'package': {'name': NAME, 'version': VERSION, 'status': 'not-attempted', 'uploadAttempted': False}}
@@ -271,6 +270,11 @@ def run(environment, output, token, *, submit, git=default_git, transport=None, 
           'Exact producer run, attempt and artifact digest required')
     current_run(transport.get, current, source, submit)
     main_unchanged(transport.get, source)
+    # A manual dispatch must select an exact artifact. The signed manifest below independently
+    # binds its identity and bytes to a successful protected-main push and all three consumers.
+    if pin is None:
+        pin = dict(sourceSHA=source, sourceTree=tree, run=producer, attempt=attempt,
+                   artifactId=artifact_id, artifactSha256=digest)
     build_sha, build_tree = build_source(transport.get, source, tree, pin,
         {'run': producer, 'attempt': attempt, 'artifactId': artifact_id, 'artifactSha256': digest})
     row, tgz = read_producer(transport, producer, attempt, artifact_id, digest, build_sha, build_tree, proof_provider=proof_provider)
@@ -287,12 +291,12 @@ def run(environment, output, token, *, submit, git=default_git, transport=None, 
                         == value['archiveSha256'])
     state, version = registry_state(reader, row)
     if state == 'version-exists':
-        check(verify(row), 'Existing MF 2.0.0 bytes differ from the frozen archive')
+        check(verify(row), 'Existing MF 2.0.1 bytes differ from the frozen archive')
         report['package'].update(status='already-published', registryBytesVerified=True, provenance=has_provenance(version))
-        check(report['package']['provenance'], 'Existing MF 2.0.0 has no npm provenance')
+        check(report['package']['provenance'], 'Existing MF 2.0.1 has no npm provenance')
         report.update(complete=True, success=True); save()
         return report
-    check(state == 'absent', 'Package name exists without 2.0.0; this lane only creates the name')
+    check(state == 'upgrade', 'MF patch requires its published predecessor')
     oidc = {key: environment[key] for key in OIDC_ENV if environment.get(key)}
     if not submit:
         report['package']['status'] = 'eligible'
@@ -304,7 +308,7 @@ def run(environment, output, token, *, submit, git=default_git, transport=None, 
     writer = make_writer(token, output.parent)
     try:
         def before_submit():
-            check(registry_state(reader, row)[0] == 'absent', 'Registry changed before submit')
+            check(registry_state(reader, row)[0] == 'upgrade', 'Registry changed before submit')
             main_unchanged(transport.get, source)
             current_run(transport.get, current, source, True)
             report['package'].update(status='upload-started', uploadAttempted=True); save()
@@ -315,9 +319,19 @@ def run(environment, output, token, *, submit, git=default_git, transport=None, 
                 raise
             report['package']['status'] = 'upload-outcome-unconfirmed'; save()
             raise ValueError('Possible upload; reconcile read-only and never retry') from None
-        check(tnp.wait_for_registry(SimpleNamespace(verify=verify), row, sleep=sleep), 'Registry bytes not confirmed')
-        state, version = registry_state(reader, row)
-        check(state == 'version-exists' and has_provenance(version), 'Published MF 2.0.0 shows no npm provenance')
+        # npm may expose a staging record or metadata before the public archive is readable.
+        # Retry only reads, never the upload.
+        for delay in [0, 5, 10, 15] + [30] * 18:
+            sleep(delay)
+            state, version = registry_state(reader, row)
+            if state == 'version-exists' and has_provenance(version):
+                try:
+                    if verify(row):
+                        break
+                except (urllib.error.HTTPError, publisher.RegistryReadFailure):
+                    continue
+        else:
+            raise ValueError('Registry bytes or provenance not confirmed')
         report['package'].update(status='published', registryBytesVerified=True, provenance=True)
         report.update(complete=True, success=True); save()
         return report
@@ -334,15 +348,13 @@ def main():
         check(os.environ.get('MF_SUBMIT') in ('true', 'false'), 'Explicit submit input required')
         check(not submit or os.environ.get('CONFIRM_PUBLICATION') == 'true', 'Explicit workflow confirmation required')
         with best.Deadline(seconds=40 * 60).guard():
-            # Keep read-only verification of future main builds available after this release.
-            use_pin = submit or os.environ.get('MF_PRODUCER_RUN') == str(REVIEWED_PIN['run'])
-            return 0 if run(os.environ, output, token, submit=submit, pin=REVIEWED_PIN if use_pin else None)['success'] else 1
+            return 0 if run(os.environ, output, token, submit=submit)['success'] else 1
     except (Exception, best.PublicationInterrupted, KeyboardInterrupt):
         if output.exists():
             report = json.loads(output.read_text(encoding='utf-8'))
             report.update(success=False, error='Refused or interrupted; inspect package status')
             best.write_report(output, report)
-        print('MF first upload refused or failed; see the results artifact. Raw diagnostics withheld.')
+        print('MF patch release refused or failed; see the results artifact. Raw diagnostics withheld.')
         return 1
     finally:
         token = None

@@ -1,32 +1,28 @@
-name: Module Federation 2.0.0 first upload
-run-name: ${{ inputs.confirm_publication && 'MF 2.0.0 first upload (submit)' || 'MF 2.0.0 first upload (dry run)' }}
-# Only the signed main bundle verified in dry run 49233716292 may be submitted.
+name: Module Federation 2.0.1 patch release
+run-name: ${{ inputs.confirm_publication && 'MF 2.0.1 patch release (submit)' || 'MF 2.0.1 patch release (dry run)' }}
+# Only the exact signed bundle from this protected main commit may be submitted.
 on:
   workflow_dispatch:
     inputs:
       confirm_publication:
-        description: Publish the pinned @farmfe/plugin-module-federation@2.0.0 to npm latest with provenance
+        description: Publish the pinned @farmfe/plugin-module-federation@2.0.1 to npm latest with provenance
         type: boolean
         required: true
         default: false
       producer_run:
         description: Successful, signed main push run of mf-bundle-candidate.yaml
-        default: '49179710072'
         type: string
         required: true
       producer_attempt:
         description: Attempt that uploaded the bundle (the <attempt> in its artifact name)
-        default: '1'
         type: string
         required: true
       artifact_id:
         description: Its mf-one-package-candidate-<sha>-<attempt> artifact ID
-        default: '16703364552'
         type: string
         required: true
       artifact_sha256:
         description: That artifact's SHA-256 digest
-        default: '5b484d3d61a2b9f65a44fb6e667db61172b88ca4c1106c62fde6e5d5f17daed9'
         type: string
         required: true
 permissions: {}
