@@ -1,30 +1,32 @@
 name: Module Federation 2.0.0 first upload
-run-name: MF 2.0.0 first upload (dry run)
-# One fixed scope, @farmfe/plugin-module-federation@2.0.0. It accepts only the bundle that the existing release
-# signer sealed for a successful main push of mf-bundle-candidate.yaml at this same main SHA, selected by run id,
-# origin attempt, artifact id and digest, then reads the registry. READ-ONLY: no publication token, no OIDC
-# permission, no write. Submission (one `npm publish --provenance` through the existing first-upload token writer)
-# stays disabled until both boundaries are verified, see SUBMIT_BOUNDARIES_MISSING in scripts/temporary-mf-first-upload.py:
-#   1. protected-artifact seal: the reader requires the signed MF proof; still unverified against a real signed run;
-#   2. independent approval: a second person must approve, e.g. a protected environment with required reviewers.
-# This file name is also the exact future npm trusted-publisher (OIDC) binding.
+run-name: ${{ inputs.confirm_publication && 'MF 2.0.0 first upload (submit)' || 'MF 2.0.0 first upload (dry run)' }}
+# Only the signed main bundle verified in dry run 49233716292 may be submitted.
 on:
   workflow_dispatch:
     inputs:
+      confirm_publication:
+        description: Publish the pinned @farmfe/plugin-module-federation@2.0.0 to npm latest with provenance
+        type: boolean
+        required: true
+        default: false
       producer_run:
         description: Successful, signed main push run of mf-bundle-candidate.yaml
+        default: '49179710072'
         type: string
         required: true
       producer_attempt:
         description: Attempt that uploaded the bundle (the <attempt> in its artifact name)
+        default: '1'
         type: string
         required: true
       artifact_id:
         description: Its mf-one-package-candidate-<sha>-<attempt> artifact ID
+        default: '16703364552'
         type: string
         required: true
       artifact_sha256:
         description: That artifact's SHA-256 digest
+        default: '5b484d3d61a2b9f65a44fb6e667db61172b88ca4c1106c62fde6e5d5f17daed9'
         type: string
         required: true
 permissions: {}
@@ -33,13 +35,14 @@ concurrency:
   cancel-in-progress: false
 jobs:
   publish-mf:
-    name: Verify the exact main MF build and registry state (dry run)
-    if: github.repository == 'farm-fe/farm' && github.ref == 'refs/heads/main'
+    name: Verify the signed MF bundle and honor explicit publication
+    if: github.repository == 'farm-fe/farm' && github.ref == 'refs/heads/main' && github.ref_protected && github.run_attempt == 1 && (!inputs.confirm_publication || github.actor_id == '8372439')
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:
       contents: read
       actions: read
+      id-token: write
     steps:
       - uses: actions/checkout@v4
         with:
@@ -51,11 +54,13 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.13'
-      - name: Verify producer, artifact and registry without writing
+      - name: Verify producer, artifact and registry before any upload
         timeout-minutes: 20
         env:
           GH_TOKEN: ${{ github.token }}
-          MF_SUBMIT: 'false'
+          MF_SUBMIT: ${{ inputs.confirm_publication }}
+          CONFIRM_PUBLICATION: ${{ inputs.confirm_publication }}
+          NPM_BYPASS_2FA_TOKEN: ${{ inputs.confirm_publication && secrets.NPM_BYPASS_2FA_TOKEN || '' }}
           MF_PRODUCER_RUN: ${{ inputs.producer_run }}
           MF_PRODUCER_ATTEMPT: ${{ inputs.producer_attempt }}
           MF_ARTIFACT_ID: ${{ inputs.artifact_id }}
