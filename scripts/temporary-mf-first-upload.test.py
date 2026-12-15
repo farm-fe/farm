@@ -138,10 +138,10 @@ class Fixture(unittest.TestCase):
 
     def submit_mode(self):
         self.runs[0]['display_title'] = m.SUBMIT_TITLE
-        self.env.update(ACTIONS_ID_TOKEN_REQUEST_URL='https://token.invalid', ACTIONS_ID_TOKEN_REQUEST_TOKEN='synthetic-oidc')
+        self.env.update(GITHUB_ACTOR_ID='8372439', CONFIRM_PUBLICATION='true', ACTIONS_ID_TOKEN_REQUEST_URL='https://token.invalid', ACTIONS_ID_TOKEN_REQUEST_TOKEN='synthetic-oidc')
 
     def pin(self, **changes):
-        """A clearly synthetic reviewed pin of the fixture's one build (no real run exists yet)."""
+        """A clearly synthetic reviewed pin of the fixture's one build."""
         return {'sourceSHA': SOURCE, 'sourceTree': TREE, 'run': PRODUCER, 'attempt': self.origin, 'artifactId': ARTIFACT,
                 'artifactSha256': self.env['MF_ARTIFACT_SHA256'], **changes}
 
@@ -163,7 +163,7 @@ class Fixture(unittest.TestCase):
             pin = self.pin()
         return m.run(self.env, self.output, token, submit=submit, git=lambda: list(self.current), transport=self.transport,
                      reader=self.reader, verify=lambda row: self.public_sha == row['archiveSha256'],
-                     make_writer=make_writer or no_writer, sleep=lambda _: None, missing_boundaries=(),
+                     make_writer=make_writer or no_writer, sleep=lambda _: None,
                      proof_provider=self.provider, pin=pin)
 
 
@@ -360,17 +360,22 @@ class MfFirstUpload(Fixture):
         with self.assertRaises(ValueError):
             writer.publish({'name': m.NAME}, b'')
 
-    def test_workflow_is_fixed_scope_dispatch_only_and_cannot_publish_until_boundaries_exist(self):
+    def test_workflow_publication_is_owner_only_with_explicit_opt_in(self):
         workflow = (Path(__file__).parent.parent / m.WORKFLOW).read_text()
         self.assertIn('workflow_dispatch:', workflow)
         self.assertIn('MF_PRODUCER_ATTEMPT: ${{ inputs.producer_attempt }}', workflow)
         self.assertNotIn('PRODUCER_GUARD', (Path(__file__).parent / 'temporary-mf-first-upload.py').read_text())
         self.assertNotIn('pull_request', workflow)
         self.assertNotIn('\n  push:', workflow)
-        self.assertNotIn('id-token', workflow)
-        self.assertNotIn('secrets.', workflow)
-        self.assertNotIn('submit:', workflow)
-        self.assertIn("MF_SUBMIT: 'false'", workflow)
+        self.assertIn('id-token: write', workflow)
+        self.assertEqual(workflow.count('secrets.'), 1)
+        self.assertIn("inputs.confirm_publication && secrets.NPM_BYPASS_2FA_TOKEN || ''", workflow)
+        self.assertIn("github.actor_id == '8372439'", workflow)
+        self.assertIn("github.ref_protected && github.run_attempt == 1", workflow)
+        self.assertIn('default: false', workflow)
+        self.assertIn(m.SUBMIT_TITLE, workflow)
+        for key in m.PIN_KEYS[2:]:
+            self.assertIn(f"default: '{m.REVIEWED_PIN[key]}'", workflow)
         self.assertIn('permissions: {}', workflow)
         self.assertNotIn('contents: write', workflow)
         self.assertNotIn('--provenance=false', workflow)
@@ -379,21 +384,27 @@ class MfFirstUpload(Fixture):
         self.assertIn('persist-credentials: false', workflow)
         self.assertIn(m.DRY_TITLE, workflow)
         self.assertIn('\n  publish-mf:\n', workflow)
-        self.assertEqual(m.SUBMIT_BOUNDARIES_MISSING, ('protected-artifact seal', 'independent approval'))
-        with self.assertRaisesRegex(ValueError, 'protected-artifact seal, independent approval'):
-            m.run(self.env, self.output, 'synthetic', submit=True)
+    def test_other_actor_or_missing_confirmation_refused_before_reading_producer(self):
+        for key, value in [('GITHUB_ACTOR_ID', '0'), ('CONFIRM_PUBLICATION', 'false')]:
+            self.submit_mode()
+            self.env[key] = value
+            with self.assertRaisesRegex(ValueError, 'designated owner'):
+                self.go('synthetic', submit=True)
+            self.assertEqual(self.provided, [])
 
 
 class MfPinnedBuild(Fixture):
     """The one signed build at SOURCE stays usable after a reviewed handoff commit LATER advances main."""
 
-    def test_no_real_pin_exists_yet_and_submit_requires_one(self):
-        self.assertIsNone(m.REVIEWED_PIN)
+    def test_real_pin_bound_to_hosted_dry_run_and_submit_requires_one(self):
+        self.assertEqual(m.REVIEWED_PIN['artifactId'], 16703364552)
+        self.assertEqual(m.REVIEWED_PIN['run'], 49179710072)
+        self.assertEqual(m.REVIEWED_PIN['artifactSha256'], '5b484d3d61a2b9f65a44fb6e667db61172b88ca4c1106c62fde6e5d5f17daed9')
         self.assertIs(m.run.__kwdefaults__['pin'], m.REVIEWED_PIN)
         self.submit_mode()
         with self.assertRaisesRegex(ValueError, 'reviewed pin'):
             m.run(self.env, self.output, 'synthetic', submit=True, git=lambda: list(self.current), transport=self.transport,
-                  reader=self.reader, missing_boundaries=(), proof_provider=self.provider, pin=None)
+                  reader=self.reader, proof_provider=self.provider, pin=None)
 
     def test_unpinned_run_never_accepts_a_build_of_an_older_commit(self):
         self.advance_main()

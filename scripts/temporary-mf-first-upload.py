@@ -58,14 +58,14 @@ OIDC_ENV = ('CI', 'GITHUB_ACTIONS', 'GITHUB_SERVER_URL', 'GITHUB_REPOSITORY', 'G
 PUBLISH_ARGS = ('publish', '<archive>', '--ignore-scripts', '--access', 'public', '--tag', 'latest',
                 '--provenance', '--registry=' + tnp.REGISTRY, '--fetch-retries=0')
 SHA = re.compile(r'[0-9a-f]{40}')
-# Submission stays impossible until both boundaries are verified:
-#  - protected-artifact seal: read_producer now requires the existing signer's proof (find_frozen_binding, scope mf),
-#    but no real signed MF run exists yet; remove this entry only after the reader passes against that real run;
-#  - independent approval: nothing requires a second person; the dispatcher alone could submit (no protected environment).
-SUBMIT_BOUNDARIES_MISSING = ('protected-artifact seal', 'independent approval')
-# The one signed main-push build, pinned by a later reviewed commit. None until a real signed run has been verified
-# (dry run at its own commit); never filled from inputs, discovery or the newest main.
-REVIEWED_PIN = None
+# Fixed by the owner for this one initial upload. The signed producer was verified
+# in hosted dry run 49233716292. Recheck the signature and main history on every run.
+REVIEWED_PIN = {'sourceSHA': '1902e613264820dd574e13726b9b77c4abae8b96',
+ 'sourceTree': '3e15c2238c311e335e0af9ea3362b27296ad5e03',
+ 'run': 49179710072,
+ 'attempt': 1,
+ 'artifactId': 16703364552,
+ 'artifactSha256': '5b484d3d61a2b9f65a44fb6e667db61172b88ca4c1106c62fde6e5d5f17daed9'}
 PIN_KEYS = ('sourceSHA', 'sourceTree', 'run', 'attempt', 'artifactId', 'artifactSha256')
 # The producer's push paths: any change to these after the pinned build makes that build stale.
 BUILD_INPUTS = ('.github/workflows/mf-bundle-*.yaml', 'rust-plugins/module-federation/**', 'scripts/prepare-mf-single-package*',
@@ -246,10 +246,8 @@ def has_provenance(version):
 
 
 def run(environment, output, token, *, submit, git=default_git, transport=None, reader=None, verify=None,
-        make_writer=ProvenanceWriter, sleep=time.sleep, missing_boundaries=SUBMIT_BOUNDARIES_MISSING, proof_provider=None,
+        make_writer=ProvenanceWriter, sleep=time.sleep, proof_provider=None,
         pin=REVIEWED_PIN):
-    check(not submit or not missing_boundaries, 'Submission disabled until these boundaries exist: '
-          + ', '.join(missing_boundaries))
     check(not submit or pin is not None, 'Submission requires the reviewed pin of the one signed MF build')
     report = {'kind': 'mf-first-upload', 'schemaVersion': 1, 'mode': 'submit' if submit else 'dry-run',
               'complete': False, 'success': False,
@@ -258,6 +256,8 @@ def run(environment, output, token, *, submit, git=default_git, transport=None, 
         best.write_report(output, report)
     save()
     if submit:
+        check(environment.get('GITHUB_ACTOR_ID') == '8372439' and environment.get('CONFIRM_PUBLICATION') == 'true',
+              'Only the designated owner may confirm MF publication')
         check(isinstance(token, str) and token and not any(c in token for c in '\0\r\n'), 'Publication token missing')
     else:
         check(not token, 'A dry run must not receive the publication token')
@@ -334,7 +334,9 @@ def main():
         check(os.environ.get('MF_SUBMIT') in ('true', 'false'), 'Explicit submit input required')
         check(not submit or os.environ.get('CONFIRM_PUBLICATION') == 'true', 'Explicit workflow confirmation required')
         with best.Deadline(seconds=40 * 60).guard():
-            return 0 if run(os.environ, output, token, submit=submit)['success'] else 1
+            # Keep read-only verification of future main builds available after this release.
+            use_pin = submit or os.environ.get('MF_PRODUCER_RUN') == str(REVIEWED_PIN['run'])
+            return 0 if run(os.environ, output, token, submit=submit, pin=REVIEWED_PIN if use_pin else None)['success'] else 1
     except (Exception, best.PublicationInterrupted, KeyboardInterrupt):
         if output.exists():
             report = json.loads(output.read_text(encoding='utf-8'))
