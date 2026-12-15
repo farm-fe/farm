@@ -1,5 +1,11 @@
 # @farmfe/core
 
+## 2.0.3
+
+### Patch Changes
+
+- 1902e61: Reduce repeated CSS resource lookups within each stylesheet while keeping URL query strings distinct.
+
 ## 2.0.2
 
 ### Patch Changes

@@ -1,5 +1,12 @@
 # @farmfe/js-plugin-tailwindcss
 
+## 2.0.3
+
+### Patch Changes
+
+- Updated dependencies [1902e61]
+  - @farmfe/core@2.0.3
+
 ## 2.0.2
 
 ### Patch Changes
