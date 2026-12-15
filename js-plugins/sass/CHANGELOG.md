@@ -1,5 +1,12 @@
 # @farmfe/js-plugin-sass
 
+## 3.0.3
+
+### Patch Changes
+
+- Updated dependencies [1902e61]
+  - @farmfe/core@2.0.3
+
 ## 3.0.2
 
 ### Patch Changes

@@ -1,16 +1,16 @@
 {
   "schemaVersion": 1,
   "preparationMode": "changesets",
-  "pullRequest": 2373,
+  "pullRequest": 2401,
   "baseBranch": "main",
-  "tag": "v2.0.2",
+  "tag": "v2.0.3",
   "abi": "0.5.4",
   "rustCoreVersion": "2.2.0",
-  "candidatePlanSha256": "1b6c43c0a4ab941b42a5481e039ec3f05db93034da3ea17aedbd3cb9fb9d3122",
+  "candidatePlanSha256": "933c9f4ffb92b0be985134c28489250ed239d49179746863df7a1cae6e73e7a5",
   "counts": {
-    "primary": 15,
-    "payloads": 72,
-    "total": 87
+    "primary": 8,
+    "payloads": 9,
+    "total": 17
   },
   "requiredWorkflows": [
     ".github/workflows/ci.yaml",

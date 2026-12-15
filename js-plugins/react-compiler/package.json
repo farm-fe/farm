@@ -1,6 +1,6 @@
 {
   "name": "@farmfe/js-plugin-react-compiler",
-  "version": "0.0.6",
+  "version": "0.0.7",
   "description": "",
   "scripts": {
     "build": "npm run build:cjs",

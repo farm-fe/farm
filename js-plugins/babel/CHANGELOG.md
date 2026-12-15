@@ -1,5 +1,12 @@
 # @farmfe/js-plugin-babel
 
+## 0.0.7
+
+### Patch Changes
+
+- Updated dependencies [1902e61]
+  - @farmfe/core@2.0.3
+
 ## 0.0.6
 
 ### Patch Changes

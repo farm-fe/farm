@@ -1,127 +1,40 @@
 {
   "changesets": [
     {
+      "releases": [],
+      "summary": "Release the standalone Module Federation bundle at 2.0.1 with the ordinary-import resolver optimization. The workspace package remains private.",
+      "id": "mf-201"
+    },
+    {
+      "releases": [],
+      "summary": "Avoid building virtual paths and allocating a prefix for each remote alias when resolving ordinary imports. Remote imports still require a slash after the alias, and shared imports keep their existing virtual paths.\n\nThis optimization is in the private native plugin. It takes effect in the next bundled Module Federation candidate and requires no separate public package version.",
+      "id": "mf-ordinary-imports"
+    },
+    {
       "releases": [
         {
           "name": "@farmfe/core",
           "type": "patch"
-        },
-        {
-          "name": "@farmfe/plugin-react",
-          "type": "patch"
-        },
-        {
-          "name": "@farmfe/plugin-sass",
-          "type": "patch"
-        },
-        {
-          "name": "@farmfe/plugin-tailwindcss",
-          "type": "patch"
-        },
-        {
-          "name": "@farmfe/plugin-vue",
-          "type": "patch"
-        },
-        {
-          "name": "@farmfe/plugin-vue-jsx",
-          "type": "patch"
-        },
-        {
-          "name": "@farmfe/plugin-worker",
-          "type": "patch"
         }
       ],
-      "summary": "Preserve CommonJS evaluation order when requiring asynchronous graph modules, and isolate injected CSS style identities and cache entries by runtime namespace. Keep lazy-compilation CSS refresh scoped to the same namespace while invalidating the original module IDs. These fixes support the separate, private Module Federation plugin without changing the public plugin interfaces.\n\nRebuild native compiler consumers against the corrected Rust SDK 2.2.1 crates. Keep the Rust Core ABI and the Module Federation packages unchanged and private.",
-      "id": "experimental-module-federation"
+      "summary": "Reduce repeated CSS resource lookups within each stylesheet while keeping URL query strings distinct.",
+      "id": "reuse-css-resource-lookups"
     },
     {
       "releases": [],
-      "summary": "Fix pending singleton selection in the private native Module Federation plugin, without a public package version change.",
-      "id": "preserve-native-singleton-selection"
-    },
-    {
-      "releases": [
-        {
-          "name": "create-farm",
-          "type": "patch"
-        }
-      ],
-      "summary": "Use the Farm-native Vue plugin in new Vue 3 projects so a clean install builds and starts without relying on unsupported Vite plugin APIs.",
-      "id": "steady-vue-template"
+      "summary": "Prepare and validate a credential-free candidate for the native Module Federation package without publishing any package or changing an existing package version.",
+      "id": "review-native-federation-package"
     }
   ],
   "releases": [
     {
       "name": "@farmfe/core",
       "type": "patch",
-      "oldVersion": "2.0.1",
+      "oldVersion": "2.0.2",
       "changesets": [
-        "experimental-module-federation"
+        "reuse-css-resource-lookups"
       ],
-      "newVersion": "2.0.2"
-    },
-    {
-      "name": "@farmfe/plugin-react",
-      "type": "patch",
-      "oldVersion": "2.0.0",
-      "changesets": [
-        "experimental-module-federation"
-      ],
-      "newVersion": "2.0.1"
-    },
-    {
-      "name": "@farmfe/plugin-sass",
-      "type": "patch",
-      "oldVersion": "2.0.0",
-      "changesets": [
-        "experimental-module-federation"
-      ],
-      "newVersion": "2.0.1"
-    },
-    {
-      "name": "@farmfe/plugin-tailwindcss",
-      "type": "patch",
-      "oldVersion": "2.0.0",
-      "changesets": [
-        "experimental-module-federation"
-      ],
-      "newVersion": "2.0.1"
-    },
-    {
-      "name": "@farmfe/plugin-vue",
-      "type": "patch",
-      "oldVersion": "2.0.0",
-      "changesets": [
-        "experimental-module-federation"
-      ],
-      "newVersion": "2.0.1"
-    },
-    {
-      "name": "@farmfe/plugin-vue-jsx",
-      "type": "patch",
-      "oldVersion": "0.0.1",
-      "changesets": [
-        "experimental-module-federation"
-      ],
-      "newVersion": "0.0.2"
-    },
-    {
-      "name": "@farmfe/plugin-worker",
-      "type": "patch",
-      "oldVersion": "2.0.0",
-      "changesets": [
-        "experimental-module-federation"
-      ],
-      "newVersion": "2.0.1"
-    },
-    {
-      "name": "create-farm",
-      "type": "patch",
-      "oldVersion": "2.0.1",
-      "changesets": [
-        "steady-vue-template"
-      ],
-      "newVersion": "2.0.2"
+      "newVersion": "2.0.3"
     },
     {
       "name": "bench",
@@ -735,9 +648,9 @@
     {
       "name": "@farmfe/js-plugin-babel",
       "type": "patch",
-      "oldVersion": "0.0.5",
+      "oldVersion": "0.0.6",
       "changesets": [],
-      "newVersion": "0.0.6"
+      "newVersion": "0.0.7"
     },
     {
       "name": "@farmfe/js-plugin-copy",
@@ -756,16 +669,16 @@
     {
       "name": "@farmfe/js-plugin-less",
       "type": "patch",
-      "oldVersion": "2.0.1",
+      "oldVersion": "2.0.2",
       "changesets": [],
-      "newVersion": "2.0.2"
+      "newVersion": "2.0.3"
     },
     {
       "name": "@farmfe/js-plugin-postcss",
       "type": "patch",
-      "oldVersion": "2.0.1",
+      "oldVersion": "2.0.2",
       "changesets": [],
-      "newVersion": "2.0.2"
+      "newVersion": "2.0.3"
     },
     {
       "name": "@farmfe/js-plugin-qiankun",
@@ -777,30 +690,30 @@
     {
       "name": "@farmfe/js-plugin-react-compiler",
       "type": "patch",
-      "oldVersion": "0.0.5",
+      "oldVersion": "0.0.6",
       "changesets": [],
-      "newVersion": "0.0.6"
+      "newVersion": "0.0.7"
     },
     {
       "name": "@farmfe/js-plugin-sass",
       "type": "patch",
-      "oldVersion": "3.0.1",
+      "oldVersion": "3.0.2",
       "changesets": [],
-      "newVersion": "3.0.2"
+      "newVersion": "3.0.3"
     },
     {
       "name": "@farmfe/js-plugin-svgr",
       "type": "patch",
-      "oldVersion": "2.0.1",
+      "oldVersion": "2.0.2",
       "changesets": [],
-      "newVersion": "2.0.2"
+      "newVersion": "2.0.3"
     },
     {
       "name": "@farmfe/js-plugin-tailwindcss",
       "type": "patch",
-      "oldVersion": "2.0.1",
+      "oldVersion": "2.0.2",
       "changesets": [],
-      "newVersion": "2.0.2"
+      "newVersion": "2.0.3"
     },
     {
       "name": "@farmfe/js-plugin-visualizer",
@@ -824,18 +737,18 @@
       "newVersion": "0.0.0"
     },
     {
-      "name": "@farmfe-examples/vite-adapter-vue",
-      "type": "none",
-      "oldVersion": "0.0.1",
-      "changesets": [],
-      "newVersion": "0.0.1"
-    },
-    {
       "name": "@farmfe-examples/lib",
       "type": "none",
       "oldVersion": "1.0.0",
       "changesets": [],
       "newVersion": "1.0.0"
+    },
+    {
+      "name": "@farmfe-examples/vite-adapter-vue",
+      "type": "none",
+      "oldVersion": "0.0.1",
+      "changesets": [],
+      "newVersion": "0.0.1"
     }
   ]
 }
