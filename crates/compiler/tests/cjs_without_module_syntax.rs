@@ -9,14 +9,19 @@ use farmfe_core::{
 mod common;
 
 /// A .cjs or .cts file is CommonJS in Node.js even when it never mentions `module` or `exports`.
-/// A default import of it must give its empty `module.exports` object.
+/// A default import of it must give its empty `module.exports` object, and its own code must run.
 #[test]
 fn default_import_of_cjs_without_module_syntax() {
   let crate_path = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
   let root = crate_path.join("tests/fixtures/cjs_without_module_syntax");
   let mut builds = 0;
   let mut failures = vec![];
-  for entry in ["side-effect", "empty", "use-strict", "typescript"] {
+  for (entry, expected) in [
+    ("side-effect", "object 0\ntrue"),
+    ("empty", "object 0"),
+    ("use-strict", "object 0"),
+    ("typescript", "object 0\ntrue"),
+  ] {
     for commonjs in [false, true] {
       for tree_shaking in [false, true] {
         for concatenate in [false, true] {
@@ -56,7 +61,7 @@ fn default_import_of_cjs_without_module_syntax() {
               .expect("node must be installed for runtime regression tests");
             builds += 1;
             let stdout = String::from_utf8_lossy(&result.stdout);
-            if result.status.success() && stdout.trim() == "object 0" {
+            if result.status.success() && stdout.lines().eq(expected.lines()) {
               // A failed build keeps its output for inspection
               let _ = std::fs::remove_dir_all(&output);
             } else {
@@ -66,7 +71,7 @@ fn default_import_of_cjs_without_module_syntax() {
                 .find(|line| line.contains("Error"))
                 .unwrap_or(&stderr);
               failures.push(format!(
-                "{entry}: commonjs={commonjs}, tree_shaking={tree_shaking}, concatenate={concatenate}, minify={minify}: stdout={:?}, {error}",
+                "{entry}: commonjs={commonjs}, tree_shaking={tree_shaking}, concatenate={concatenate}, minify={minify}: stdout={:?}, expected={expected:?}, {error}",
                 stdout.trim()
               ));
             }
