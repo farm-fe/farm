@@ -1,4 +1,4 @@
-use std::sync::Arc;
+use std::{path::Path, sync::Arc};
 
 use farmfe_core::{
   context::CompilationContext,
@@ -134,6 +134,13 @@ pub fn module_system_from_ast(ast: &SwcModule, module_system: ModuleSystem) -> M
   module_system
 }
 
+fn has_commonjs_extension(path: &str) -> bool {
+  matches!(
+    Path::new(path).extension().and_then(|ext| ext.to_str()),
+    Some("cjs" | "cts")
+  )
+}
+
 pub fn set_module_system_for_module_meta(
   param: &mut PluginFinalizeModuleHookParam,
   context: &Arc<CompilationContext>,
@@ -189,7 +196,13 @@ pub fn set_module_system_for_module_meta(
 
   if matches!(v, ModuleSystem::UnInitial) {
     // v = ModuleSystem::Hybrid;
-    v = ModuleSystem::EsModule;
+    // Node.js always loads .cjs and .cts files as CommonJS, even when they never mention
+    // `module` or `exports`. Other files without module syntax still default to ESM.
+    v = if has_commonjs_extension(param.module.id.relative_path()) {
+      ModuleSystem::CommonJs
+    } else {
+      ModuleSystem::EsModule
+    };
   }
 
   let meta = param.module.meta.as_script_mut();
@@ -212,6 +225,15 @@ mod tests {
       merge_analyzed_module_systems(ModuleSystem::CommonJs, ModuleSystem::EsModule, true, false),
       ModuleSystem::EsModule
     );
+  }
+
+  #[test]
+  fn commonjs_extensions_are_detected() {
+    assert!(has_commonjs_extension("src/side.cjs"));
+    assert!(has_commonjs_extension("/root/node_modules/pkg/index.cts"));
+    assert!(!has_commonjs_extension("src/side.js"));
+    assert!(!has_commonjs_extension("src/side.mjs"));
+    assert!(!has_commonjs_extension("src/side.cjs.js"));
   }
 
   #[test]
