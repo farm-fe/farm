@@ -56,7 +56,10 @@ fn default_import_of_cjs_without_module_syntax() {
               .expect("node must be installed for runtime regression tests");
             builds += 1;
             let stdout = String::from_utf8_lossy(&result.stdout);
-            if !result.status.success() || stdout.trim() != "object 0" {
+            if result.status.success() && stdout.trim() == "object 0" {
+              // A failed build keeps its output for inspection
+              let _ = std::fs::remove_dir_all(&output);
+            } else {
               let stderr = String::from_utf8_lossy(&result.stderr);
               let error = stderr
                 .lines()
