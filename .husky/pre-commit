@@ -1,1 +1,4 @@
 npx lint-staged
+
+# gglint: no secrets in agent config files
+pnpm exec gglint secrets --staged
