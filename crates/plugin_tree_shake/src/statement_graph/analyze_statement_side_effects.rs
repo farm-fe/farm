@@ -412,11 +412,24 @@ impl<'a> Visit for SideEffectsAnalyzer<'a> {
           }
           kv.value.visit_with(self);
         }
-        farmfe_core::swc_ecma_ast::Prop::Assign(_)
-        | farmfe_core::swc_ecma_ast::Prop::Getter(_)
-        | farmfe_core::swc_ecma_ast::Prop::Setter(_)
-        | farmfe_core::swc_ecma_ast::Prop::Method(_) => {
-          // these prop do not has side effects
+        farmfe_core::swc_ecma_ast::Prop::Getter(farmfe_core::swc_ecma_ast::GetterProp {
+          key,
+          ..
+        })
+        | farmfe_core::swc_ecma_ast::Prop::Setter(farmfe_core::swc_ecma_ast::SetterProp {
+          key,
+          ..
+        })
+        | farmfe_core::swc_ecma_ast::Prop::Method(farmfe_core::swc_ecma_ast::MethodProp {
+          key,
+          ..
+        }) => {
+          // The body runs later, but a computed key is evaluated with the object literal
+          if let farmfe_core::swc_ecma_ast::PropName::Computed(c) = key {
+            c.visit_with(self);
+          }
+        }
+        farmfe_core::swc_ecma_ast::Prop::Assign(_) => {
           self
             .side_effects
             .merge_side_effects(StatementSideEffects::NoSideEffects);
