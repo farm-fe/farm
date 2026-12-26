@@ -8,36 +8,90 @@ use farmfe_core::{
     comments::{Comments, SingleThreadedComments},
   },
   swc_ecma_ast::{
-    Class, ClassMember, Decl, Decorator, DefaultDecl, Expr, Key, Lit, ModuleItem, PropName,
-    UnaryExpr, UnaryOp, UpdateExpr,
+    Class, ClassMember, Decl, Decorator, DefaultDecl, Expr, Key, Lit, Module, ModuleDecl,
+    ModuleItem, Pat, Prop, PropName, PropOrSpread, Stmt, UnaryExpr, UnaryOp, UpdateExpr,
   },
 };
 use farmfe_toolkit::swc_ecma_visit::{Visit, VisitWith};
 
 use super::StatementSideEffects;
 
-/// Analyze the side effects of a statement. See [StatementSideEffects] for more details.
-/// If there are more side effects detection rules, add them here.
+/// A direct declaration of an object with a setter is evidence that assigning
+/// a property of that binding can invoke user code. Collect exact binding IDs;
+/// a different binding with the same name need not reference the same object.
+pub(super) fn object_bindings_with_setters(module: &Module) -> HashSet<SwcId> {
+  let mut bindings = HashSet::default();
+  for item in &module.body {
+    let decl = match item {
+      ModuleItem::Stmt(Stmt::Decl(Decl::Var(decl))) => decl,
+      ModuleItem::ModuleDecl(ModuleDecl::ExportDecl(export)) => match &export.decl {
+        Decl::Var(decl) => decl,
+        _ => continue,
+      },
+      _ => continue,
+    };
+    for declarator in &decl.decls {
+      let (Pat::Ident(binding), Some(Expr::Object(object))) =
+        (&declarator.name, declarator.init.as_deref())
+      else {
+        continue;
+      };
+      if object
+        .props
+        .iter()
+        .any(|prop| matches!(prop, PropOrSpread::Prop(prop) if matches!(&**prop, Prop::Setter(_))))
+      {
+        bindings.insert(binding.id.to_id().into());
+      }
+    }
+  }
+  bindings
+}
+
+/// Analyze the side effects of a statement without module-wide receiver information.
+#[cfg(test)]
 pub fn analyze_statement_side_effects(
   item: &ModuleItem,
   unresolved_mark: Mark,
   top_level_mark: Mark,
   comments: &SingleThreadedComments,
 ) -> StatementSideEffects {
+  analyze_statement_side_effects_with_setters(
+    item,
+    unresolved_mark,
+    top_level_mark,
+    comments,
+    &HashSet::default(),
+  )
+}
+
+/// Analyze the side effects of a statement in its module.
+pub(super) fn analyze_statement_side_effects_with_setters(
+  item: &ModuleItem,
+  unresolved_mark: Mark,
+  top_level_mark: Mark,
+  comments: &SingleThreadedComments,
+  setter_receivers: &HashSet<SwcId>,
+) -> StatementSideEffects {
+  let new_analyzer = || {
+    let mut analyzer =
+      SideEffectsAnalyzer::new(unresolved_mark, top_level_mark, comments, setter_receivers);
+    analyzer.set_in_top_level(true);
+    analyzer
+  };
+
   match item {
     ModuleItem::ModuleDecl(module_decl) => match module_decl {
       farmfe_core::swc_ecma_ast::ModuleDecl::Import(_) => StatementSideEffects::NoSideEffects,
       farmfe_core::swc_ecma_ast::ModuleDecl::ExportDecl(export_decl) => match &export_decl.decl {
         farmfe_core::swc_ecma_ast::Decl::Var(var_decl) => {
-          let mut analyzer = SideEffectsAnalyzer::new(unresolved_mark, top_level_mark, comments);
-          analyzer.set_in_top_level(true);
+          let mut analyzer = new_analyzer();
           analyzer.analyze(|this| var_decl.visit_children_with(this));
 
           analyzer.side_effects
         }
         Decl::Class(class_decl) => {
-          let mut analyzer = SideEffectsAnalyzer::new(unresolved_mark, top_level_mark, comments);
-          analyzer.set_in_top_level(true);
+          let mut analyzer = new_analyzer();
           analyzer.analyze(|this| class_decl.class.visit_with(this));
           analyzer.side_effects
         }
@@ -46,8 +100,7 @@ pub fn analyze_statement_side_effects(
       farmfe_core::swc_ecma_ast::ModuleDecl::ExportNamed(_) => StatementSideEffects::NoSideEffects,
       farmfe_core::swc_ecma_ast::ModuleDecl::ExportDefaultDecl(default_decl) => {
         if let DefaultDecl::Class(class_expr) = &default_decl.decl {
-          let mut analyzer = SideEffectsAnalyzer::new(unresolved_mark, top_level_mark, comments);
-          analyzer.set_in_top_level(true);
+          let mut analyzer = new_analyzer();
           analyzer.analyze(|this| class_expr.class.visit_with(this));
           analyzer.side_effects
         } else {
@@ -55,8 +108,7 @@ pub fn analyze_statement_side_effects(
         }
       }
       farmfe_core::swc_ecma_ast::ModuleDecl::ExportDefaultExpr(default_expr) => {
-        let mut analyzer = SideEffectsAnalyzer::new(unresolved_mark, top_level_mark, comments);
-        analyzer.set_in_top_level(true);
+        let mut analyzer = new_analyzer();
         analyzer.analyze(|this| default_expr.expr.visit_with(this));
         analyzer.side_effects
       }
@@ -64,8 +116,7 @@ pub fn analyze_statement_side_effects(
       _ => StatementSideEffects::NoSideEffects,
     },
     ModuleItem::Stmt(stmt) => {
-      let mut analyzer = SideEffectsAnalyzer::new(unresolved_mark, top_level_mark, comments);
-      analyzer.set_in_top_level(true);
+      let mut analyzer = new_analyzer();
       analyzer.analyze(|this| stmt.visit_with(this));
 
       analyzer.side_effects
@@ -122,6 +173,7 @@ struct SideEffectsAnalyzer<'a> {
   top_level_mark: Mark,
   side_effects: StatementSideEffects,
   comments: &'a SingleThreadedComments,
+  setter_receivers: &'a HashSet<SwcId>,
 
   in_assign_left: Option<HashSet<SwcId>>,
   in_assign_right: Option<Option<HashSet<SwcId>>>,
@@ -148,12 +200,14 @@ impl<'a> SideEffectsAnalyzer<'a> {
     unresolved_mark: Mark,
     top_level_mark: Mark,
     comments: &'a SingleThreadedComments,
+    setter_receivers: &'a HashSet<SwcId>,
   ) -> Self {
     Self {
       unresolved_mark,
       top_level_mark,
       side_effects: StatementSideEffects::NoSideEffects,
       comments,
+      setter_receivers,
       in_assign_left: None,
       in_top_level: false,
       in_call: false,
@@ -531,6 +585,16 @@ impl<'a> Visit for SideEffectsAnalyzer<'a> {
             }
             farmfe_core::swc_ecma_ast::SimpleAssignTarget::Member(member_expr) => {
               member_expr.visit_with(self);
+              // A property assignment may invoke a setter even when the
+              // receiver binding is otherwise unused.
+              if let Expr::Ident(receiver) = &*member_expr.obj {
+                let receiver_id = SwcId::from(receiver.to_id());
+                if self.setter_receivers.contains(&receiver_id) {
+                  self
+                    .side_effects
+                    .merge_side_effects(StatementSideEffects::UnclassifiedSelfExecuted);
+                }
+              }
             }
             farmfe_core::swc_ecma_ast::SimpleAssignTarget::Paren(param_expr) => {
               param_expr.expr.visit_with(self)
