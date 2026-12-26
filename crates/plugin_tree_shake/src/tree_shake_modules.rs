@@ -36,13 +36,25 @@ pub fn tree_shake_modules(
     &mut visited_modules,
   );
 
-  // 2. traverse the tree_shake_modules in order, handle SideEffects::WriteTopLevelVar that writes imported ident,
-  //  2.1 if the the imported idents are used, we should preserve it
-  //  2.2 if the imported idents are read global variables, we should preserve it
-  let extra_visited_modules =
-    trace_and_mark_write_imported_idents_statements(tree_shake_modules_map, module_graph);
-
-  visited_modules.extend(extra_visited_modules);
+  // Retaining a write can make another imported binding live through its
+  // right-hand side. Reconsider earlier writes before removing any statements.
+  if tree_shake_modules_map
+    .values()
+    .any(|module| !module.stmt_graph.written_imported_idents.is_empty())
+  {
+    let mut previous = trace_progress(tree_shake_modules_map, &visited_modules);
+    loop {
+      visited_modules.extend(trace_and_mark_write_imported_idents_statements(
+        tree_shake_modules_map,
+        module_graph,
+      ));
+      let current = trace_progress(tree_shake_modules_map, &visited_modules);
+      if current == previous {
+        break;
+      }
+      previous = current;
+    }
+  }
 
   let mut modules_to_remove = HashSet::default();
 
@@ -75,6 +87,44 @@ pub fn tree_shake_modules(
   }
 
   modules_to_remove.into_iter().collect()
+}
+
+// These sets only grow during tracing. Count All separately because promoting
+// a module to All discards its partial set, potentially hiding other progress.
+#[derive(Default, PartialEq)]
+struct TraceProgress {
+  visited_modules: usize,
+  all_exports: usize,
+  partial_exports: usize,
+  used_statements: usize,
+  used_bindings: usize,
+}
+
+fn trace_progress(
+  modules: &HashMap<ModuleId, TreeShakeModule>,
+  visited_modules: &HashSet<ModuleId>,
+) -> TraceProgress {
+  let mut progress = TraceProgress {
+    visited_modules: visited_modules.len(),
+    ..Default::default()
+  };
+  for module in modules.values() {
+    // Unvisited non-ESM modules start with All pending. Every module
+    // reached by the traversal must have drained its queue.
+    debug_assert!(
+      !visited_modules.contains(&module.module_id) || module.pending_used_exports.is_empty()
+    );
+    match &module.handled_used_exports {
+      UsedExports::All => progress.all_exports += 1,
+      UsedExports::Partial(exports) => progress.partial_exports += exports.len(),
+    }
+    let graph = &module.stmt_graph;
+    progress.used_statements += graph.used_stmts().len();
+    for id in graph.used_stmts() {
+      progress.used_bindings += graph.stmt(id).used_defined_idents.len();
+    }
+  }
+  progress
 }
 
 fn traverse_tree_shake_modules(
