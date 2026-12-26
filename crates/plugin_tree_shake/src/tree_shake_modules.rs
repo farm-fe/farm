@@ -6,6 +6,7 @@ use farmfe_core::{
     ModuleId, ModuleSystem, meta_data::script::statement::SwcId, module_graph::ModuleGraph,
   },
   plugin::ResolveKind,
+  swc_ecma_ast::{Decl, Expr, ModuleDecl, ModuleItem, Pat, Stmt},
 };
 
 use crate::{
@@ -412,6 +413,11 @@ fn trace_and_mark_write_imported_idents_statements(
                     if dep_tree_shake_module
                       .handled_used_exports
                       .contains(&UsedExportsIdent::SwcIdent(export_str.clone()))
+                      || export_alias_reaches_used_binding(
+                        dep_tree_shake_module,
+                        module_graph,
+                        &export_str,
+                      )
                     {
                       used_stmt_exports
                         .entry(*stmt_id)
@@ -589,6 +595,83 @@ fn trace_and_mark_write_imported_idents_statements(
   );
 
   visited_module_ids
+}
+
+/// A write through an otherwise unused import can still mutate an object
+/// observed through another binding: export var target = {}, alias = target.
+/// Follow direct identifier initializers, not arbitrary expression dependencies.
+fn export_alias_reaches_used_binding(
+  tree_shake_module: &TreeShakeModule,
+  module_graph: &ModuleGraph,
+  export_name: &str,
+) -> bool {
+  let Some(module) = module_graph.module(&tree_shake_module.module_id) else {
+    return false;
+  };
+  let ast = &module.meta.as_script().ast;
+  let stmt_graph = &tree_shake_module.stmt_graph;
+  let exported_idents =
+    tree_shake_module.used_exports_idents_to_statement_idents(&HashSet::from_iter([
+      UsedExportsIdent::SwcIdent(export_name.to_string()),
+    ]));
+
+  for (exported_ident, export_stmt_id) in exported_idents {
+    // Only local declarations/exports belong to this module's binding graph.
+    if stmt_graph
+      .stmt(&export_stmt_id)
+      .export_info
+      .as_ref()
+      .is_some_and(|info| info.source.is_some())
+    {
+      continue;
+    }
+    let UsedStatementIdent::SwcIdent(mut ident) = exported_ident else {
+      continue;
+    };
+    let mut visited = HashSet::default();
+    while visited.insert(ident.clone()) {
+      let Some(stmt_id) = stmt_graph.reverse_defined_idents_map.get(&ident) else {
+        break;
+      };
+      // Different export names can refer directly to the same local binding.
+      if stmt_graph
+        .stmt(stmt_id)
+        .used_defined_idents
+        .contains(&ident)
+      {
+        return true;
+      }
+      let var_decl = match ast.body.get(*stmt_id) {
+        Some(ModuleItem::Stmt(Stmt::Decl(Decl::Var(decl)))) => decl,
+        Some(ModuleItem::ModuleDecl(ModuleDecl::ExportDecl(export))) => {
+          let Decl::Var(decl) = &export.decl else {
+            break;
+          };
+          decl
+        }
+        _ => break,
+      };
+      let initializer = var_decl.decls.iter().find_map(|declarator| {
+        let Pat::Ident(binding) = &declarator.name else {
+          return None;
+        };
+        if SwcId::from(binding.id.to_id()) != ident {
+          return None;
+        }
+        let Expr::Ident(target) = declarator.init.as_deref()? else {
+          return None;
+        };
+        Some(SwcId::from(target.to_id()))
+      });
+      let Some(target) = initializer else {
+        break;
+      };
+
+      ident = target;
+    }
+  }
+
+  false
 }
 
 #[derive(Debug)]
