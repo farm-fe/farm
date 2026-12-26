@@ -224,6 +224,23 @@ impl<'a> SideEffectsAnalyzer<'a> {
     self.in_top_level
   }
 
+  // Both assignment and update invoke a setter. Delete only removes a property.
+  fn mark_setter_write(&mut self, receiver: &Expr) {
+    if let Expr::Ident(ident) = receiver.unwrap_parens() {
+      if self.setter_receivers.contains(&SwcId::from(ident.to_id())) {
+        self
+          .side_effects
+          .merge_side_effects(StatementSideEffects::UnclassifiedSelfExecuted);
+      }
+    }
+  }
+
+  fn visit_write_target(&mut self, target: &Expr) {
+    let prev = self.in_assign_left.replace(HashSet::default());
+    target.visit_with(self);
+    self.in_assign_left = prev;
+  }
+
   pub fn with_assign_right<F: FnOnce(&mut Self)>(&mut self, id: Option<HashSet<SwcId>>, f: F) {
     let prev = self.in_assign_right.take();
     self.in_assign_right = Some(id);
@@ -585,19 +602,13 @@ impl<'a> Visit for SideEffectsAnalyzer<'a> {
             }
             farmfe_core::swc_ecma_ast::SimpleAssignTarget::Member(member_expr) => {
               member_expr.visit_with(self);
-              // A property assignment may invoke a setter even when the
-              // receiver binding is otherwise unused.
-              if let Expr::Ident(receiver) = &*member_expr.obj {
-                let receiver_id = SwcId::from(receiver.to_id());
-                if self.setter_receivers.contains(&receiver_id) {
-                  self
-                    .side_effects
-                    .merge_side_effects(StatementSideEffects::UnclassifiedSelfExecuted);
-                }
-              }
+              self.mark_setter_write(&member_expr.obj);
             }
             farmfe_core::swc_ecma_ast::SimpleAssignTarget::Paren(param_expr) => {
-              param_expr.expr.visit_with(self)
+              param_expr.expr.visit_with(self);
+              if let Expr::Member(member) = param_expr.expr.unwrap_parens() {
+                self.mark_setter_write(&member.obj);
+              }
             }
             farmfe_core::swc_ecma_ast::SimpleAssignTarget::SuperProp(_)
             | farmfe_core::swc_ecma_ast::SimpleAssignTarget::OptChain(_)
@@ -623,17 +634,17 @@ impl<'a> Visit for SideEffectsAnalyzer<'a> {
           assign_expr.right.visit_with(this);
         });
       }
-      // `x++` writes `x` and `delete o.a` writes `o`, like an assignment does
-      Expr::Update(UpdateExpr { arg, .. })
-      | Expr::Unary(UnaryExpr {
+      Expr::Update(UpdateExpr { arg, .. }) => {
+        self.visit_write_target(arg);
+        if let Expr::Member(member) = arg.unwrap_parens() {
+          self.mark_setter_write(&member.obj);
+        }
+      }
+      Expr::Unary(UnaryExpr {
         op: UnaryOp::Delete,
         arg,
         ..
-      }) => {
-        let prev = self.in_assign_left.replace(HashSet::default());
-        arg.visit_with(self);
-        self.in_assign_left = prev;
-      }
+      }) => self.visit_write_target(arg),
       Expr::Array(_)
       | Expr::Object(_)
       | Expr::Unary(_)
