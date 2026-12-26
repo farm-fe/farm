@@ -2,4 +2,4 @@
 "@farmfe/core": patch
 ---
 
-Preserve observable writes during tree shaking when an imported object aliases a used binding or a top-level object literal defines a setter. Keep ordinary unused writes removable.
+Preserve writes through direct identifier aliases of imported objects and the cross-module initializations those writes depend on during tree shaking. Keep assignments and increment or decrement operations that invoke setters on directly declared top-level object literals.
