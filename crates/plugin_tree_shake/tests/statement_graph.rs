@@ -38,7 +38,14 @@ fn object_setter_assignment_has_side_effects() {
       "let o = { set ['prop'](v) { called = v; } };",
       "export var o = { set prop(v) { called = v; } };",
     ] {
-      for write in ["o.prop = 99;", "o['prop'] = 99;"] {
+      for write in [
+        "o.prop = 99;",
+        "o['prop'] = 99;",
+        "o.prop++;",
+        "++(o.prop);",
+        "(o).prop--;",
+        "(o.prop) = 99;",
+      ] {
         let code = format!("let called = 0; {declaration} {write} console.log(called);");
         let mut graph = create_test_statement_graph(&code);
         assert!(graph.preserved_side_effects_stmts().contains(&2), "{code}");
@@ -58,6 +65,9 @@ fn ordinary_object_writes_and_binding_assignments_remain_conditional() {
       "const o = { prop: 0 }; o.prop = 99;",
       "const o = { get prop() { return 1; } }; o.other = 99;",
       "let o = { set prop(v) {} }; o = {};",
+      "const o = { set prop(v) {} }; delete o.prop;",
+      "const o = { prop: 0 }; o.prop++;",
+      "const o = { set prop(v) {} }; function f() { o.prop++; }",
       "const o = { set prop(v) {} }; function f(o) { o.prop = 99; }",
     ] {
       let graph = create_test_statement_graph(code);
