@@ -79,3 +79,34 @@ fn object_setter_writes_keep_observable_side_effects() {
     &["DEFERRED_SETTER_SENTINEL", "PLAIN_WRITE_SENTINEL"],
   );
 }
+
+#[test]
+fn alias_read_initialization() {
+  assert_tree_shaken_output(
+    "tree_shake_alias_read_initialization",
+    "init\nwrite\nundefined",
+    &[],
+  );
+}
+
+#[test]
+fn transitive_write_initialization() {
+  assert_tree_shaken_output(
+    "tree_shake_transitive_write_initialization",
+    "init-c\ninit-b\nwrite\n17",
+    &[],
+  );
+}
+
+#[test]
+fn setter_updates() {
+  assert_tree_shaken_output(
+    "tree_shake_setter_updates",
+    "NaN 8 6",
+    &[
+      "DEFERRED_UPDATE_SENTINEL",
+      "PLAIN_UPDATE_SENTINEL",
+      "DELETE_SENTINEL",
+    ],
+  );
+}
