@@ -128,16 +128,19 @@ impl StatementGraph {
     let top_level_mark = Mark::from_u32(module.meta.as_script().top_level_mark);
 
     let mut reverse_defined_idents_map = HashMap::default();
+    let setter_receivers = analyze_statement_side_effects::object_bindings_with_setters(ast);
     // 1. analyze all defined idents of each statement
     for (index, item) in ast.body.iter().enumerate() {
       let mut stmt = module.meta.as_script().statements[index].clone();
 
-      let side_effects = analyze_statement_side_effects::analyze_statement_side_effects(
-        item,
-        unresolved_mark,
-        top_level_mark,
-        comments,
-      );
+      let side_effects =
+        analyze_statement_side_effects::analyze_statement_side_effects_with_setters(
+          item,
+          unresolved_mark,
+          top_level_mark,
+          comments,
+          &setter_receivers,
+        );
       stmt.side_effects = side_effects;
 
       // export named does not define any idents

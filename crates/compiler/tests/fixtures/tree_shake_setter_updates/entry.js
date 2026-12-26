@@ -1,0 +1,13 @@
+let first = 0, second = 0, third = 0;
+const a = { set prop(v) { first = v; } };
+const b = { get prop() { return 7; }, set prop(v) { second = v; } };
+const c = { get prop() { return 7; }, set prop(v) { third = v; } };
+a.prop++;
+++(b.prop);
+(c).prop--;
+const unused = () => { a.DEFERRED_UPDATE_SENTINEL++; };
+const plain = {};
+plain.PLAIN_UPDATE_SENTINEL++;
+const removable = { set prop(v) { first = v; } };
+delete removable.DELETE_SENTINEL;
+console.log(first, second, third);
