@@ -31,6 +31,42 @@ fn create_test_statement_graph(code: &str) -> StatementGraph {
 }
 
 #[test]
+fn object_setter_assignment_has_side_effects() {
+  GLOBALS.set(&Globals::new(), || {
+    for declaration in [
+      "const o = { set prop(v) { called = v; } };",
+      "let o = { set ['prop'](v) { called = v; } };",
+      "export var o = { set prop(v) { called = v; } };",
+    ] {
+      for write in ["o.prop = 99;", "o['prop'] = 99;"] {
+        let code = format!("let called = 0; {declaration} {write} console.log(called);");
+        let mut graph = create_test_statement_graph(&code);
+        assert!(graph.preserved_side_effects_stmts().contains(&2), "{code}");
+        assert!(!graph.stmt(&1).side_effects.is_preserved(), "{code}");
+        graph.trace_and_mark_used_statements(HashMap::default(), None);
+        assert!(graph.used_stmts().contains(&1), "{code}");
+        assert!(graph.used_stmts().contains(&2), "{code}");
+      }
+    }
+  });
+}
+
+#[test]
+fn ordinary_object_writes_and_binding_assignments_remain_conditional() {
+  GLOBALS.set(&Globals::new(), || {
+    for code in [
+      "const o = { prop: 0 }; o.prop = 99;",
+      "const o = { get prop() { return 1; } }; o.other = 99;",
+      "let o = { set prop(v) {} }; o = {};",
+      "const o = { set prop(v) {} }; function f(o) { o.prop = 99; }",
+    ] {
+      let graph = create_test_statement_graph(code);
+      assert!(graph.preserved_side_effects_stmts().is_empty(), "{code}");
+    }
+  });
+}
+
+#[test]
 fn construct_statement_graph_basic() {
   let code = r#"
 import { aValue } from './foo';
