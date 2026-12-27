@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use farmfe_core::swc_common::{SourceMap, Span, errors::Diagnostic};
+use farmfe_core::swc_common::{Loc, SourceMap, Span, errors::Diagnostic};
 use swc_error_reporters::TWithDiagnosticArray;
 
 /// The graphical reporter pads its underline with a runtime format width, and
@@ -47,9 +47,17 @@ fn labeled_spans(diagnostic: &Diagnostic) -> impl Iterator<Item = Span> {
     .filter(|span| !span.is_dummy())
 }
 
+/// A transform can report spans of a file that its source map does not contain.
+fn locate(span: Span, cm: &SourceMap) -> Option<Loc> {
+  let file = cm.try_lookup_source_file(span.lo).ok().flatten()?;
+  cm.try_lookup_char_pos_with(file, span.lo).ok()
+}
+
 fn exceeds_graphical_column(diagnostic: &Diagnostic, cm: &SourceMap) -> bool {
   labeled_spans(diagnostic).any(|span| {
-    let position = cm.lookup_char_pos(span.lo);
+    let Some(position) = locate(span, cm) else {
+      return false;
+    };
     position
       .file
       .get_line(position.line - 1)
@@ -73,11 +81,10 @@ fn max_rendered_width(line: &str, chars: usize) -> usize {
 
 fn render_plain(diagnostic: &Diagnostic, cm: &SourceMap) -> String {
   let message = format!("x {}", diagnostic.message());
-  let Some(span) = labeled_spans(diagnostic).next() else {
+  let Some(position) = labeled_spans(diagnostic).find_map(|span| locate(span, cm)) else {
     return message;
   };
 
-  let position = cm.lookup_char_pos(span.lo);
   let column = position.col.0;
   let location = format!(
     "{message}\n  at {}:{}:{}",
@@ -102,9 +109,15 @@ fn render_plain(diagnostic: &Diagnostic, cm: &SourceMap) -> String {
 mod tests {
   use std::sync::Arc;
 
-  use farmfe_core::swc_ecma_ast::EsVersion;
+  use farmfe_core::{
+    swc_common::{BytePos, Globals, SourceMap, Span, errors::HANDLER},
+    swc_ecma_ast::EsVersion,
+  };
 
-  use crate::{script::parse_module, swc_ecma_parser::Syntax};
+  use crate::{
+    script::{parse_module, swc_try_with::try_with},
+    swc_ecma_parser::Syntax,
+  };
 
   fn script_error(source: String) -> String {
     match parse_module(
@@ -142,5 +155,19 @@ mod tests {
     let message = script_error("var b = 1 +;\n".to_string());
     assert!(message.contains("Expression expected"), "{message}");
     assert!(message.contains("[entry.js:1:1]"), "{message}");
+  }
+
+  #[test]
+  fn transform_errors_outside_the_source_map_are_reported() {
+    let error = try_with(Arc::new(SourceMap::default()), &Globals::new(), || {
+      HANDLER.with(|handler| {
+        handler
+          .struct_span_err(Span::new(BytePos(31), BytePos(40)), "unsupported syntax")
+          .emit();
+      });
+    })
+    .unwrap_err()
+    .to_string();
+    assert!(error.contains("unsupported syntax"), "{error}");
   }
 }

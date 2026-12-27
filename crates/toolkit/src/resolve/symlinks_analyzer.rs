@@ -129,8 +129,12 @@ mod tests {
     let package = owner.join(".pnpm").join("vue");
     fs::create_dir_all(&package).unwrap();
     fs::write(package.join("package.json"), "{}").unwrap();
-    // Requires the symlink privilege, which GitHub Actions runners have.
+    // ERROR_PRIVILEGE_NOT_HELD: a local account may not be allowed to create symlinks.
     let linked = symlink_dir(r".pnpm\vue", owner.join("vue"));
+    if matches!(&linked, Err(error) if error.raw_os_error() == Some(1314)) {
+      fs::remove_dir_all(&owner).unwrap();
+      return;
+    }
     let resolved = SymlinksAnalyzer::new().follow_symlinks(owner.join("vue").join("package.json"));
     let exists = resolved.exists();
     fs::remove_dir_all(&owner).unwrap();

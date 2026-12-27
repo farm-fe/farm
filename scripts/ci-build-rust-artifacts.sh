@@ -1,6 +1,6 @@
 #!/usr/bin/env sh
 set -eu
-# cspell:words LINKEDIT
+# cspell:words LINKEDIT zigbuild
 
 node ./scripts/check-native-build-node.mjs
 
