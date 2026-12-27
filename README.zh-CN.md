@@ -155,6 +155,23 @@ pnpm create farm@latest
 
 - [Vite](https://github.com/vitejs/vite) 项目由 [Evan You](https://github.com/yyx990803)创建, 针对 Vite 插件生态的兼容性设计提供了启发。
 
+## 赞助作者
+
+Farm 是免费的开源项目。如果它对你有帮助，欢迎请作者 [brightwu](https://github.com/wre232114) 喝杯咖啡。通过以下收款码的赞助归 brightwu 个人所有，用于支持 Farm 的持续开发。
+
+<table>
+  <tr>
+    <th align="center">微信</th>
+    <th align="center">支付宝</th>
+  </tr>
+  <tr>
+    <td align="center"><img src="./assets/sponsor/wechat.png" height="300" alt="brightwu 的微信赞赏码" /></td>
+    <td align="center"><img src="./assets/sponsor/alipay.png" height="300" alt="brightwu 的支付宝收款码" /></td>
+  </tr>
+</table>
+
+如果想赞助 Farm 组织，请使用 [GitHub Sponsors](https://github.com/sponsors/farm-fe)。
+
 ## 作者 & 维护者
 
 作者：
