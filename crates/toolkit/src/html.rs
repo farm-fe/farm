@@ -33,7 +33,7 @@ pub fn parse_html_document(id: &str, content: Arc<String>) -> farmfe_core::error
   let parse_result = parser.parse_document();
   // let recovered_errors = parser.take_errors();
 
-  try_with_handler(cm, Default::default(), |handler| {
+  try_with_handler(cm.clone(), Default::default(), |handler| {
     // TODO print warning for recovered errors later
     // for err in recovered_errors {
     //   err.to_diagnostics(handler).emit();
@@ -48,7 +48,7 @@ pub fn parse_html_document(id: &str, content: Arc<String>) -> farmfe_core::error
   })
   .map_err(|e| CompilationError::ParseError {
     resolved_path: id.to_string(),
-    msg: e.to_pretty_string(),
+    msg: crate::diagnostics::render_diagnostics(e, &cm),
   })
 }
 

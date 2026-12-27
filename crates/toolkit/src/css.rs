@@ -67,7 +67,7 @@ pub fn parse_css_stylesheet(
     }
   }
 
-  try_with_handler(cm, Default::default(), |handler| {
+  try_with_handler(cm.clone(), Default::default(), |handler| {
     for err in parse_errors {
       err.to_diagnostics(handler).emit();
     }
@@ -76,7 +76,7 @@ pub fn parse_css_stylesheet(
   })
   .map_err(|e| CompilationError::ParseError {
     resolved_path: id.to_string(),
-    msg: e.to_pretty_string(),
+    msg: crate::diagnostics::render_diagnostics(e, &cm),
   })
 }
 
