@@ -155,6 +155,23 @@ Thanks to projects:
 
 - The [Vite](https://github.com/vitejs/vite) project created by [Evan You](https://github.com/yyx990803), which inspired Farm's compatibility design of ecosystem.
 
+## Sponsor the Author
+
+Farm is free and open source. If it helps you, you can buy its author, [brightwu](https://github.com/wre232114), a coffee. Contributions through these codes go to brightwu personally and support continued work on Farm.
+
+<table>
+  <tr>
+    <th align="center">WeChat</th>
+    <th align="center">Alipay</th>
+  </tr>
+  <tr>
+    <td align="center"><img src="./assets/sponsor/wechat.png" height="300" alt="WeChat tip code of brightwu" /></td>
+    <td align="center"><img src="./assets/sponsor/alipay.png" height="300" alt="Alipay payment code of brightwu" /></td>
+  </tr>
+</table>
+
+To support the Farm organization instead, use [GitHub Sponsors](https://github.com/sponsors/farm-fe).
+
 ## Author & Maintainer
 
 Author:
