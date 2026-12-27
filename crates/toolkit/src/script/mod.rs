@@ -23,7 +23,10 @@ use swc_ecma_visit::VisitMutWith;
 use swc_error_reporters::handler::try_with_handler;
 use swc_try_with::ResetSpanVisitMut;
 
-use crate::{minify::comments::minify_comments, sourcemap::create_swc_source_map};
+use crate::{
+  diagnostics::render_diagnostics, minify::comments::minify_comments,
+  sourcemap::create_swc_source_map,
+};
 
 pub use utils::ParseScriptModuleResult;
 
@@ -73,7 +76,7 @@ pub fn parse_module(
       });
     }
   }
-  try_with_handler(cm, Default::default(), |handler| {
+  try_with_handler(cm.clone(), Default::default(), |handler| {
     for err in recovered_errors {
       err.into_diagnostic(handler).emit();
     }
@@ -82,7 +85,7 @@ pub fn parse_module(
   })
   .map_err(|e| CompilationError::ParseError {
     resolved_path: module_id.to_string(),
-    msg: e.to_pretty_string(),
+    msg: render_diagnostics(e, &cm),
   })
 }
 

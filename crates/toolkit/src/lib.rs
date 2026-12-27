@@ -2,6 +2,7 @@
 
 pub mod constant;
 pub mod css;
+mod diagnostics;
 pub mod fs;
 pub mod hash;
 pub mod html;
