@@ -34,7 +34,8 @@ impl SymlinksAnalyzer {
     while current.parent().is_some() {
       if current.is_symlink() {
         if cfg!(windows) {
-          real_path = current.read_link().unwrap();
+          real_path =
+            resolve_windows_link_target(current.parent().unwrap(), current.read_link().unwrap());
         } else {
           real_path = resolve_link_target(current.parent().unwrap(), current.read_link().unwrap());
         }
@@ -70,9 +71,73 @@ fn resolve_link_target(parent: &Path, target: PathBuf) -> PathBuf {
   std::fs::canonicalize(&resolved).unwrap_or(resolved)
 }
 
+// A junction always stores an absolute target, but a symlink can store one relative to
+// its parent directory. The result is not canonicalized, because std::fs::canonicalize
+// returns a verbatim (`\\?\`) path on Windows, which would change module ids.
+fn resolve_windows_link_target(parent: &Path, target: PathBuf) -> PathBuf {
+  if target.is_absolute() {
+    return target;
+  }
+
+  let target = target.to_string_lossy().replace('\\', "/");
+  RelativePath::new(&target).to_logical_path(parent)
+}
+
 #[cfg(test)]
 mod tests {
   use super::*;
+
+  #[test]
+  fn windows_absolute_link_target_is_kept() {
+    let parent = std::env::temp_dir().join("farm-link-target-nonexistent-parent");
+    let target = parent.join("physical");
+    assert_eq!(resolve_windows_link_target(&parent, target.clone()), target);
+  }
+
+  #[test]
+  fn windows_relative_link_target_uses_link_parent() {
+    let project = std::env::temp_dir().join("farm-link-target-nonexistent-project");
+    let node_modules = project.join("node_modules");
+    let package = node_modules
+      .join(".pnpm")
+      .join("vue@3.5.48")
+      .join("node_modules")
+      .join("vue");
+    for (parent, target) in [
+      (&node_modules, r".pnpm\vue@3.5.48\node_modules\vue"),
+      (&node_modules, r".\.pnpm\vue@3.5.48\node_modules\vue"),
+      (
+        &node_modules.join("@scope"),
+        r"..\.pnpm\vue@3.5.48\node_modules\vue",
+      ),
+      (&node_modules, ".pnpm/vue@3.5.48/node_modules/vue"),
+    ] {
+      assert_eq!(
+        resolve_windows_link_target(parent, PathBuf::from(target)),
+        package,
+        "{target}"
+      );
+    }
+  }
+
+  #[cfg(windows)]
+  #[test]
+  fn windows_relative_directory_symlink_is_followed() {
+    use std::{fs, os::windows::fs::symlink_dir};
+
+    let owner = std::env::temp_dir().join(format!("farm-relative-link-{}", std::process::id()));
+    let package = owner.join(".pnpm").join("vue");
+    fs::create_dir_all(&package).unwrap();
+    fs::write(package.join("package.json"), "{}").unwrap();
+    // Requires the symlink privilege, which GitHub Actions runners have.
+    let linked = symlink_dir(r".pnpm\vue", owner.join("vue"));
+    let resolved = SymlinksAnalyzer::new().follow_symlinks(owner.join("vue").join("package.json"));
+    let exists = resolved.exists();
+    fs::remove_dir_all(&owner).unwrap();
+    linked.unwrap();
+    assert_eq!(resolved, package.join("package.json"));
+    assert!(exists);
+  }
 
   #[test]
   fn absolute_link_target_is_not_rebased() {
