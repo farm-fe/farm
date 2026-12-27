@@ -464,10 +464,6 @@
     },
     {
       "type": "doc",
-      "id": "benchmark"
-    },
-    {
-      "type": "doc",
       "id": "cli/cli-api"
     },
     {

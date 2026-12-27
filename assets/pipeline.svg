@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-10 -4 480 330" role="img" aria-label="Farm build pipeline">
+  <style>
+    .t, .f { fill: none; stroke-width: 2; stroke-linecap: round }
+    .t { stroke: #8886; }
+    .f { stroke-dasharray: 10 22; animation: flow 1.6s linear infinite }
+    .n { fill: #fff; stroke-width: 1.5 }
+    .a { stroke: #c026d3 } .s { stroke: #7c5cff } .v { stroke: #e08a1e }
+    .l { fill: #181818; font: 14px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; text-anchor: middle }
+    .c { fill: #fff; font-family: system-ui, sans-serif; text-anchor: middle }
+    .h { fill: none; stroke: #c026d3; stroke-width: 1.5; transform-origin: 236px 161px; animation: halo 2.4s ease-out infinite }
+    @keyframes flow { to { stroke-dashoffset: -64 } }
+    @keyframes halo { from { opacity: .5; transform: scale(.9) } to { opacity: 0; transform: scale(1.3) } }
+    @media (prefers-color-scheme: dark) { .n { fill: #161b22 } .l { fill: #f0f6fc } }
+    @media (prefers-reduced-motion: reduce) { .f, .h { animation: none } .f { stroke-dasharray: none } }
+  </style>
+  <path class="t" d="M116 26C158 26 150 161 190 161"/>
+  <path class="f a" style="animation-delay:-0.00s" d="M116 26C158 26 150 161 190 161"/>
+  <path class="t" d="M116 80C158 80 150 161 190 161"/>
+  <path class="f a" style="animation-delay:-0.35s" d="M116 80C158 80 150 161 190 161"/>
+  <path class="t" d="M116 134C158 134 150 161 190 161"/>
+  <path class="f a" style="animation-delay:-0.70s" d="M116 134C158 134 150 161 190 161"/>
+  <path class="t" d="M116 188C158 188 150 161 190 161"/>
+  <path class="f s" style="animation-delay:-1.05s" d="M116 188C158 188 150 161 190 161"/>
+  <path class="t" d="M116 242C158 242 150 161 190 161"/>
+  <path class="f v" style="animation-delay:-1.40s" d="M116 242C158 242 150 161 190 161"/>
+  <path class="t" d="M116 296C158 296 150 161 190 161"/>
+  <path class="f v" style="animation-delay:-1.75s" d="M116 296C158 296 150 161 190 161"/>
+  <path class="t" d="M282 161C318 161 306 53 344 53"/>
+  <path class="f a" style="animation-delay:-0.00s" d="M282 161C318 161 306 53 344 53"/>
+  <path class="t" d="M282 161C318 161 306 161 344 161"/>
+  <path class="f s" style="animation-delay:-0.50s" d="M282 161C318 161 306 161 344 161"/>
+  <path class="t" d="M282 161C318 161 306 269 344 269"/>
+  <path class="f v" style="animation-delay:-1.00s" d="M282 161C318 161 306 269 344 269"/>
+  <rect class="n a" x="2" y="8" width="114" height="36" rx="9"/><text class="l" x="59" y="31">App.tsx</text>
+  <rect class="n a" x="2" y="62" width="114" height="36" rx="9"/><text class="l" x="59" y="85">Nav.vue</text>
+  <rect class="n a" x="2" y="116" width="114" height="36" rx="9"/><text class="l" x="59" y="139">logo.svg</text>
+  <rect class="n s" x="2" y="170" width="114" height="36" rx="9"/><text class="l" x="59" y="193">theme.scss</text>
+  <rect class="n v" x="2" y="224" width="114" height="36" rx="9"/><text class="l" x="59" y="247">react</text>
+  <rect class="n v" x="2" y="278" width="114" height="36" rx="9"/><text class="l" x="59" y="301">react-dom</text>
+  <rect class="n a" x="344" y="30" width="114" height="46" rx="11"/><text class="l" x="401" y="58">app.js</text>
+  <rect class="n s" x="344" y="138" width="114" height="46" rx="11"/><text class="l" x="401" y="166">style.css</text>
+  <rect class="n v" x="344" y="246" width="114" height="46" rx="11"/><text class="l" x="401" y="274">vendor.js</text>
+  <circle class="h" cx="236" cy="161" r="58"/>
+  <rect x="190" y="115" width="92" height="92" rx="24" fill="#a21caf"/>
+  <text class="c" x="236" y="161" font-size="22" font-weight="700">Farm</text>
+  <text class="c" x="236" y="181" font-size="14">Rust</text>
+</svg>

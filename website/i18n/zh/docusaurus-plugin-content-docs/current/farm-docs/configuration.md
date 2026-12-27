@@ -1,6 +1,6 @@
 # Farm Docs 配置参考
 
-**预发布参考。** 本页描述当前候选实现，不表示对应正式包已经发布。请先确认匹配的发行包，再按[使用指南](./usage.md)运行。Rust 负责内容解析、配置校验和路由规划；Node 编排工作流，React 负责界面和 SSR。
+本页是 Farm Docs 2 的配置参考。如果还没有搭建站点，请先看[使用指南](./usage.md)。Rust 负责内容解析、配置校验和路由规划；Node 编排工作流，React 负责界面和 SSR。
 
 ## 两层配置
 
@@ -177,7 +177,7 @@ const search: NonNullable<SiteConfig['search']> = {
 - 自定义槽位后检查导航、搜索、移动端和键盘操作。
 - 单独核验正式依赖及平台包：工作区构建、本地 tar 包安装、正式部署不是同一个验收结果。
 
-## 统一代码配色（预发布候选）
+## 统一代码配色
 
 `site.code` 统一控制 Markdown 围栏、显式 `CodeBlock`/`CommandTabs`，以及带 `data-language` 的静态行内签名；浏览器不执行高亮解析。可选 `light`、`dark` 支持 `farm-light`、`farm-dark`、`vscode-light`、`vscode-dark`、`inspired-github`、`base16-ocean-dark`。未配置时保留 VS Code 默认值以兼容已有项目。
 

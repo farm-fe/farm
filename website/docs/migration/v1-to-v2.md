@@ -162,7 +162,7 @@ New hooks in v2:
 
 ### 1. Update Farm Version
 
-Check the published channels before selecting matching v2 core, CLI and plugin versions. `latest` is not proof of a v2 release, and package major versions need not match. The candidate documented here is not an instruction to publish or install an unavailable version. Preserve the resolved lockfile.
+Farm 2 is published under the `latest` tag. Package major versions do not always match, so check the current version of each package you use, and commit the updated lockfile.
 
 ```bash
 npm view @farmfe/core dist-tags --json

@@ -1,8 +1,6 @@
 # Markdown and agent access
 
-**Prerelease implementation.** This page describes the Farm Docs v2 candidate.
-It does not establish that matching official packages or native binaries are
-published, or that this website has deployed these outputs.
+This page describes Farm Docs 2, published as `@farmfe/docs`.
 
 ## Start with the same document
 
@@ -15,7 +13,7 @@ Farm Docs uses Rust for content parsing, planning and compilation. Node coordina
 the workflow and React performs server rendering and interactive presentation.
 The complete website UI and toolchain are not implemented entirely in Rust.
 
-## Configure the candidate
+## Configuration
 
 Add the following field to an otherwise valid Farm Docs site configuration:
 
