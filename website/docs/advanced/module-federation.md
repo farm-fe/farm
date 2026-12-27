@@ -5,11 +5,11 @@ description: Configure native Farm Module Federation, shared React dependencies,
 
 # Module Federation
 
-:::warning Private workspace implementation
-`@farmfe/plugin-module-federation` is a private, unpublished workspace package. There is no released installation version. Use a source checkout containing the plugin, its matching core changes, and the example below; an older published Farm core does not include the async CommonJS fix. This page documents the local verified implementation, not a promise of complete Federation compatibility.
+:::warning Supported platforms
+`@farmfe/plugin-module-federation` 2.0.1 needs `@farmfe/core` 2.0.2 or a later 2.0 patch. It includes native binaries for macOS arm64, Linux x64 (glibc) and Windows x64; other platforms are not supported. The plugin does not promise complete Module Federation compatibility.
 :::
 
-The unpublished single-package candidate includes TypeScript declarations for the adapter. Use the named type `FederationOptions` to check remote entries and shared dependency settings. The adapter supplies `runtimePath`. Types for exposed application modules still belong to the application.
+The package includes TypeScript declarations for the adapter. Use the named type `FederationOptions` to check remote entries and shared dependency settings. The adapter supplies `runtimePath`. Types for exposed application modules still belong to the application.
 
 ## How it works
 

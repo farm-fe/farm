@@ -2,7 +2,7 @@
 
 Farm 优先通过 Rust 插件 API 扩展编译链，同时保留 JavaScript 和 Vite 适配器用于生态接入与渐进迁移。兼容性取决于插件实际使用的 hooks 和行为，请结合项目验证。
 
-[官方插件总览](/zh/docs/plugins/official-plugins/overview)列出原生能力家族及 v2 候选状态。下方安装命令是 API 示例，不代表所有候选版本均已发布。
+[官方插件总览](/zh/docs/plugins/official-plugins/overview)列出了原生插件及各自的支持范围。
 
 Farm支持4种插件：
 * **`Farm 编译插件`**：支持 Rust 插件和 Js 插件，采用 rollup 风格的 hooks。
@@ -67,7 +67,7 @@ export default defineConfig({
   ],
 });
 ```
-官方 Rust 插件已经覆盖 React、Sass 以外的多个功能家族。范围与候选状态见[能力矩阵](/zh/docs/plugins/official-plugins/overview)，请同时核对每个插件的限制。
+官方 Rust 插件已经覆盖 React、Sass 以外的多个功能家族。支持范围见[能力矩阵](/zh/docs/plugins/official-plugins/overview)，请同时核对每个插件的限制。
 
 :::tip
 要了解有关 rust 插件的更多信息，请参阅 [Rust 插件](./plugins/official-plugins/overview.md#rust-plugins)

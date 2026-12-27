@@ -1,6 +1,6 @@
 # Use Farm Docs
 
-**Prerelease documentation.** This guide describes the current v2 candidate. Use the commands below only with matching packages from a verified distribution; official package availability is a prerequisite.
+This guide describes Farm Docs 2, published as `@farmfe/docs`.
 
 ## Minimal project
 

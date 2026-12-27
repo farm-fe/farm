@@ -10,7 +10,7 @@ Farm is a Rust native web build tool. Its compiler and built-in compilation plug
 
 Node.js provides configuration, CLI and development-server orchestration. JavaScript plugins, React rendering and application runtimes remain part of the stack where needed. Vite-compatible plugin adapters provide a migration path; they are not the definition of Farm’s architecture.
 
-[Explore the official Rust plugin families](/docs/plugins/official-plugins/overview). The v2 implementation is a candidate until its packages and release checks are complete.
+[Explore the official Rust plugin families](/docs/plugins/official-plugins/overview).
 
 ## Why Farm?
 
