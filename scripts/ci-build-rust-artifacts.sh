@@ -43,6 +43,9 @@ fi
 
 ZIG_ARGS=""
 if [ "$ZIG" = "true" ]; then
+  # The napi CLI installs the latest cargo-zigbuild without --locked when it is
+  # missing, which can pull dependencies newer than the pinned Rust toolchain.
+  cargo install cargo-zigbuild@0.25.0 --locked
   ZIG_ARGS="-x"
 fi
 
