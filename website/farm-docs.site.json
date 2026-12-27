@@ -97,7 +97,6 @@
         "exclude": [
           "concepts.md",
           "features/optimization.md",
-          "benchmark.md",
           "using-plugins.md"
         ],
         "sidebar": "sidebars/zh-current.json"

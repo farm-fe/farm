@@ -5,11 +5,11 @@ description: 使用 Farm 原生 Module Federation 插件配置跨应用加载、
 
 # Module Federation
 
-:::warning 私有工作区实现
-`@farmfe/plugin-module-federation` 是尚未发布的私有 workspace 包，没有可安装的正式版本号。需要使用包含插件、配套核心改动和示例的源码工作区；旧版已发布 Farm core 不包含异步 CommonJS 修复。本文描述已验证的本地实现，不代表完整 Federation 协议兼容性。
+:::warning 支持的平台
+`@farmfe/plugin-module-federation` 2.0.1 需要 `@farmfe/core` 2.0.2 或更高的 2.0 补丁版本。包内自带 macOS arm64、Linux x64（glibc）和 Windows x64 的原生产物，不支持其他平台。本插件不承诺完整兼容 Module Federation 协议。
 :::
 
-尚未发布的单包候选包含适配器的 TypeScript 声明。可用导出类型 `FederationOptions` 检查远端入口和共享依赖配置。`runtimePath` 由适配器提供。远端业务模块的类型仍由应用维护。
+包内包含适配器的 TypeScript 声明。可用导出类型 `FederationOptions` 检查远端入口和共享依赖配置。`runtimePath` 由适配器提供。远端业务模块的类型仍由应用维护。
 
 ## 实现方式
 

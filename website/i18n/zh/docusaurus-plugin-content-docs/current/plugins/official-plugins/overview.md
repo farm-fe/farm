@@ -8,17 +8,17 @@ Farm 以官方 Rust 编译插件扩展原生编译器，同时保留 JavaScript 
 
 ## Rust native 能力矩阵
 
-这是 v2 候选的源码清单，不表示所有包均已发布、功能完整或通过正式版验收。下方各插件页面说明选项和限制；包版本及平台原生包必须与编译器候选匹配。
+以下包均已随 Farm 2 发布到 npm。各插件页面说明了支持的选项和限制。版本号为 `0.x` 的包仍处于实验阶段。
 
 | 功能家族 | 仓库实现路径 | 范围与状态 |
 | --- | --- | --- |
-| 编译器基础 | `crates/compiler`、`crates/plugin_*` | 原生模块图、脚本、CSS/HTML/JSON、解析、打包与优化，属于候选编译器。 |
-| 框架 | `rust-plugins/react`、`vue`、`vue-jsx` | React JSX/refresh 与 Vue 编译；Vue SFC 使用 `fervid`。需检查各页面限制，不假设覆盖所有 Vue/Vite 行为；Vue JSX 为源码可用的实验集成。 |
+| 编译器基础 | `crates/compiler`、`crates/plugin_*` | 原生模块图、脚本、CSS/HTML/JSON、解析、打包与优化，包含在 `@farmfe/core` 中。 |
+| 框架 | `rust-plugins/react`、`vue`、`vue-jsx` | React JSX/refresh 与 Vue 编译；Vue SFC 使用 `fervid`。需检查各页面限制，不假设覆盖所有 Vue/Vite 行为；Vue JSX 仍处于实验阶段。 |
 | 样式 | `rust-plugins/sass`、`tailwindcss` | Sass/SCSS 与 Rust Tailwind 生成；以支持的语法和配置为准，不承诺兼容全部 JavaScript 生态扩展。 |
-| 导入与组件自动化 | `rust-plugins/auto-import`、`react-components`、`modular-import` | API/组件发现和导入转换；源码可用，按各插件候选范围验收。 |
+| 导入与组件自动化 | `rust-plugins/auto-import`、`react-components`、`modular-import` | API/组件发现和导入转换；不同插件的覆盖范围有所不同。 |
 | 资源与数据 | `rust-plugins/svgr`、`icons`、`image`、`url`、`yaml`、`dsv`、`virtual` | SVG/组件、图标、图片/URL、YAML/CSV/TSV 与虚拟模块；以各插件的导入契约为准。 |
-| 产物与运行时集成 | `rust-plugins/worker`、`wasm`、`compress`、`dts`、`strip`、`replace-dirname` | Worker/Wasm、压缩、类型声明和脚本转换；候选覆盖程度各不相同。 |
-| 文档 | `rust-plugins/docs`、`docs-snippets`、`docs-seo`、`docs-snapshot`、`syntax-highlight`、`ssr-css` | 原生内容/编译插件，配合 `packages/docs` 的 Node/React 编排与 UI；源码存在不代表 Farm Docs 已正式发布。 |
+| 产物与运行时集成 | `rust-plugins/worker`、`wasm`、`compress`、`dts`、`strip`、`replace-dirname` | Worker/Wasm、压缩、类型声明和脚本转换；不同插件的覆盖范围有所不同。 |
+| 文档 | `rust-plugins/docs`、`docs-snippets`、`docs-seo`、`docs-snapshot`、`syntax-highlight`、`ssr-css` | 原生内容/编译插件，配合 `packages/docs` 的 Node/React 编排与 UI。 |
 
 部分插件适配或移植了已有开源项目。上游许可证、署名与声明仍然适用，改用 Rust 实现不会消除这些义务。再分发前请检查各包许可/声明文件与上游来源；本清单不是已完成的许可审计。
 

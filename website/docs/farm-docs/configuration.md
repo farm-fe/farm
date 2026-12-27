@@ -1,6 +1,6 @@
 # Farm Docs configuration reference
 
-**Prerelease reference.** These are implemented candidate APIs, not a claim that matching official packages are published. Use a verified distribution before following the [usage guide](./usage.md). Rust parses content, validates configuration and plans routes; Node runs the workflow and React SSR.
+This page is the reference for Farm Docs 2. To set up a site first, follow the [usage guide](./usage.md). Rust parses content, validates configuration and plans routes; Node runs the workflow and React SSR.
 
 ## Two configuration layers
 
@@ -177,7 +177,7 @@ The second `farm` argument accepts Farm compilation settings and native Rust `pl
 - Exercise navigation/search and keyboard interactions after a custom slot change.
 - Verify matching published dependencies and native packages separately; workspace success, local tarball installation and deployment are different checks.
 
-## Unified code palette (prerelease candidate)
+## Unified code palette
 
 `site.code` is the single palette input for Markdown fences, explicit `CodeBlock`/`CommandTabs`, and literal inline signatures marked with `data-language`. It does not run a browser highlighter. Optional `light` and `dark` presets accept `farm-light`, `farm-dark`, `vscode-light`, `vscode-dark`, `inspired-github`, and `base16-ocean-dark`. Omitted presets retain the VS Code defaults for compatibility.
 

@@ -3,7 +3,7 @@ import { Link, useLocale } from "@farmfe/docs/client";
 // import ThemedImage from '@theme/ThemedImage';
 import clsx from "clsx";
 import React from "react";
-import Benchmark from "../components/Benchmark";
+import BuildPipeline from "../components/BuildPipeline";
 import AnimatedGradientStarWithGithub from "../components/MagicUi/animated-shiny-text";
 import BlurFade from "../components/MagicUi/blur-fade";
 import BentoGridCard from "../components/MagicUi/card";
@@ -90,7 +90,7 @@ function HomepageHeader() {
           </Link>
         </div>
       </div>
-      <Benchmark />
+      <BuildPipeline />
     </header>
   );
 }

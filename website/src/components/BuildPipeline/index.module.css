@@ -1,0 +1,203 @@
+.pipeline {
+  --pipeline-app: #c026d3;
+  --pipeline-style: #7c5cff;
+  --pipeline-vendor: #e08a1e;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  width: 100%;
+  min-width: 0;
+}
+
+.scenes {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+}
+
+.scene {
+  padding: 8px 14px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ifm-f-re-white);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+.scene:hover {
+  background: var(--farm--border);
+}
+
+.scene:focus-visible {
+  outline: 2px solid var(--pipeline-app);
+  outline-offset: 2px;
+}
+
+.sceneActive,
+.sceneActive:hover {
+  background: #a21caf;
+  color: #fff;
+}
+
+.graph {
+  display: block;
+  width: 100%;
+  max-width: 560px;
+  height: auto;
+  overflow: visible;
+}
+
+.graph [data-group="app"] {
+  --pipeline-color: var(--pipeline-app);
+}
+
+.graph [data-group="style"] {
+  --pipeline-color: var(--pipeline-style);
+}
+
+.graph [data-group="vendor"] {
+  --pipeline-color: var(--pipeline-vendor);
+}
+
+/* Groups only carry meaning when bundles are being explained. */
+.graph:not([data-scene="bundle"]) [data-group] {
+  --pipeline-color: var(--pipeline-app);
+}
+
+.track,
+.flow {
+  fill: none;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.track {
+  stroke: var(--ifm-f-re-white);
+  opacity: 0.14;
+}
+
+.flow {
+  stroke: var(--pipeline-color);
+  stroke-dasharray: 10 22;
+  animation: flow 1.6s linear infinite;
+}
+
+.node {
+  fill: var(--ifm-f-white-soft2);
+  stroke: var(--pipeline-color);
+  stroke-width: 1.5;
+}
+
+.label {
+  fill: var(--ifm-f-re-white);
+  font-family: var(--ifm-font-family-monospace);
+  font-size: 14px;
+  text-anchor: middle;
+}
+
+[data-flowing="false"] .flow {
+  display: none;
+}
+
+[data-flowing="false"] .node {
+  stroke: var(--ifm-f-re-white);
+  stroke-opacity: 0.3;
+}
+
+[data-flowing="false"] .label {
+  opacity: 0.6;
+}
+
+/* Reused results are dashed to separate them from modules that are only idle. */
+.graph[data-scene="cache"] [data-flowing="false"] .node {
+  stroke-dasharray: 5 4;
+}
+
+.core {
+  fill: #a21caf;
+}
+
+.coreName,
+.coreDetail {
+  fill: #fff;
+  font-family: var(--ifm-font-family-base);
+  text-anchor: middle;
+}
+
+.coreName {
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.coreDetail {
+  font-size: 14px;
+  opacity: 0.9;
+}
+
+.halo {
+  fill: none;
+  stroke: var(--pipeline-app);
+  stroke-width: 1.5;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: halo 2.4s ease-out infinite;
+}
+
+.description {
+  max-width: 480px;
+  min-height: 4.8em;
+  margin: 0;
+  color: var(--ifm-f-re-white);
+  font-size: 15px;
+  line-height: 1.6;
+  text-align: center;
+  text-wrap: pretty;
+}
+
+@media (max-width: 480px) {
+  .scenes {
+    gap: 2px;
+  }
+
+  .scene {
+    padding: 8px 10px;
+    font-size: 13px;
+  }
+}
+
+@keyframes flow {
+  to {
+    stroke-dashoffset: -64;
+  }
+}
+
+@keyframes halo {
+  from {
+    opacity: 0.5;
+    transform: scale(0.9);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.3);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flow,
+  .halo {
+    animation: none;
+  }
+
+  .flow {
+    stroke-dasharray: none;
+    opacity: 0.7;
+  }
+}
