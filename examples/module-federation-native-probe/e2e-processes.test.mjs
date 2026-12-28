@@ -77,7 +77,9 @@ net.createServer().listen(0, "127.0.0.1", function () { process.send({ port: thi
 child.once("message", async ({ port }) => {
   await fs.writeFile("remote-a/lazy.js", "changed by fixture\\n");
   net.createServer().listen(0, "127.0.0.1", async function () {
-    await fs.writeFile("ready.json", JSON.stringify({ ports: [port, this.address().port] }));
+    // Rename a complete file, so that the test never reads it while it is still empty.
+    await fs.writeFile("ready.json.tmp", JSON.stringify({ ports: [port, this.address().port] }));
+    await fs.rename("ready.json.tmp", "ready.json");
   });
 });
 `);
