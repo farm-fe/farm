@@ -14,9 +14,10 @@ use farmfe_core::{
     ArrowExpr, AssignExpr, AssignOp, AssignTarget, BindingIdent, BlockStmt, BlockStmtOrExpr,
     CallExpr, Callee, Class, ClassDecl, ClassExpr, Decl, ExportAll, ExportDecl, ExportDefaultDecl,
     ExportDefaultExpr, Expr, ExprOrSpread, ExprStmt, FnDecl, FnExpr, Function, Id, Ident,
-    IdentName, ImportDecl, ImportSpecifier, KeyValueProp, Lit, MemberExpr, MemberProp,
-    Module as SwcModule, ModuleDecl, ModuleExportName, ModuleItem, NamedExport, ObjectPatProp, Pat,
-    Prop, ReturnStmt, SimpleAssignTarget, Stmt, Str, VarDecl, VarDeclKind, VarDeclarator,
+    IdentName, ImportDecl, ImportDefaultSpecifier, ImportNamedSpecifier, ImportSpecifier,
+    KeyValueProp, Lit, MemberExpr, MemberProp, Module as SwcModule, ModuleDecl, ModuleExportName,
+    ModuleItem, NamedExport, ObjectPatProp, Pat, Prop, ReturnStmt, SimpleAssignTarget, Stmt, Str,
+    VarDecl, VarDeclKind, VarDeclarator,
   },
 };
 
@@ -251,11 +252,11 @@ pub struct TransformModuleDeclsOptions {
 /// module.o(exports, "default", function() {
 ///     return k;
 /// });
-/// var _f_a = require("./a");
+/// var _f_a = module.w(require("./a"));
 /// var _f_b = module.w(require("./b"));
 /// var b = _f_b;
 /// var _f_c = module.i(require("./c"));
-/// console.log(_f_a.default);
+/// console.log(module.f(_f_a));
 /// var _f_c = require('./c');
 /// module._e(exports, _f_c);
 /// var _f_d = require('./d');
@@ -394,6 +395,22 @@ pub fn transform_module_decls<F: RuntimeCalleeAllocator>(
   ast.body = items;
 }
 
+/// `import { default as x }` binds the same export as `import x`, so it needs the
+/// same CommonJS interop.
+fn normalize_named_default_import(specifier: ImportSpecifier) -> ImportSpecifier {
+  match specifier {
+    ImportSpecifier::Named(ImportNamedSpecifier {
+      span,
+      local,
+      imported: Some(imported),
+      ..
+    }) if *imported.atom() == *FARM_MODULE_SYSTEM_DEFAULT => {
+      ImportSpecifier::Default(ImportDefaultSpecifier { span, local })
+    }
+    specifier => specifier,
+  }
+}
+
 fn transform_import_decl(
   import_decl: ImportDecl,
   unresolved_mark: Mark,
@@ -423,7 +440,7 @@ fn transform_import_decl(
   let mut contains_named = false;
 
   for specifier in import_decl.specifiers {
-    match specifier {
+    match normalize_named_default_import(specifier) {
       ImportSpecifier::Named(specifier) => {
         contains_named = true;
         // 2. push var specifier.local = val_name.imported;
@@ -1401,11 +1418,11 @@ farmRequire.o(exports, "default", function() {
 farmRequire.o(exports, "default", function() {
     return k;
 });
-var _f_a = require("./a");
+var _f_a = farmRequire.w(require("./a"));
 var _f_b = farmRequire.w(require("./b"));
 var b = _f_b;
 var _f_c = farmRequire.i(require("./c"));
-console.log(_f_a.default);
+console.log(farmRequire.f(_f_a));
 var _f_c = require('./c');
 farmRequire._e(exports, _f_c);
 var _f_d = require('./d');
