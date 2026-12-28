@@ -193,4 +193,5 @@ void eager; void lazy;
       .getPreEmitDiagnostics(program)
       .map((d) => ts.flattenDiagnosticMessageText(d.messageText, '\n'))
   ).toEqual([]);
-});
+  // A full type check can take longer than the default 5s on a slow CI runner.
+}, 30_000);

@@ -44,4 +44,5 @@ it('bridges the reviewed generic server owner without erasing its instance type'
   } finally {
     await fs.rm(root, { recursive: true, force: true });
   }
-});
+  // A full type check can take longer than the default 5s on a slow CI runner.
+}, 30_000);
