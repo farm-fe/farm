@@ -5,6 +5,20 @@ const baseRef = 'refs/heads/main';
 const headRef = 'refs/heads/changeset-release/main';
 const sha = /^[a-f0-9]{40}$/;
 
+// Right after a push, the PR API can still return the previous head for a short time.
+// Sealing that old commit makes the later push a non-fast-forward, so wait for the new one.
+export async function readPushedVersionPr({
+  expected, readPR, wait = () => new Promise(resolve => setTimeout(resolve, 2000)), maxAttempts = 10,
+}) {
+  assert.match(expected, sha);
+  for (let attempt = 1; ; attempt++) {
+    const pr = await readPR();
+    if (pr.head.sha === expected) return pr;
+    assert.ok(attempt < maxAttempts, `Version PR head ${pr.head.sha} does not show the pushed commit ${expected}`);
+    await wait();
+  }
+}
+
 export async function waitForVersionPrHead({
   repository, number, base, previous, expected, readPR, readRefs,
   wait = () => new Promise(resolve => setTimeout(resolve, 2000)), maxAttempts = 5,
