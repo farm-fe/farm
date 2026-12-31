@@ -26,6 +26,15 @@ for(const missing of [[],['@farmfe/plugin-docs'],['@farmfe/core',...plugins.map(
   if(missing.length) {assert.deepEqual(f.calls[0].slice(0,2),['bash',['scripts/ci-build-rust-artifacts.sh']]);assert.deepEqual(JSON.parse(f.calls[0][2].env.FARM_RELEASE_NATIVE_OWNERS),missing);assert.equal(f.calls[0][2].env.FARM_FORMAL_RESOLUTION_HASH,'');assert.equal(f.calls[0][2].env.FARM_BUILD_PROFILE,'release');}
  }finally{fs.rmSync(f.root,{recursive:true,force:true});}
 });
+test('the host creates target before the root container build',()=>{
+ const f=fixture(['@farmfe/core',...plugins.map(name=>'@farmfe/plugin-'+name)]);try{
+  const bytes=JSON.stringify({...f.plan,abi:'linux-x64-gnu'});fs.writeFileSync(path.join(f.root,'plan.json'),bytes);
+  const calls=[];
+  buildDocsNative('plan.json',{...f.options,platform:'linux',arch:'x64',env:{FARM_DOCS_PLAN_HASH:hash(bytes),FARM_CARGO_HOME:path.join(f.root,'cargo')},
+   run:(...args)=>{calls.push(args);assert.ok(fs.statSync(path.join(f.root,'target')).isDirectory());return {status:0};}});
+  assert.equal(calls.length,1);assert.deepEqual(calls[0].slice(0,2),[process.execPath,['scripts/v2-docker-cargo-cache.mjs']]);
+ }finally{fs.rmSync(f.root,{recursive:true,force:true});}
+});
 for(const kind of ['plan','bytes','source','platform','build-failure'])test(`reject ${kind} drift`,()=>{
  const f=fixture(['@farmfe/plugin-docs']);try{
   if(kind==='plan')fs.appendFileSync(path.join(f.root,'plan.json'),' ');

@@ -33,6 +33,9 @@ export function buildDocsNative(file, {root=process.cwd(), env=process.env, plat
     const docker=plan.abi==='linux-x64-gnu';
     const home=env.FARM_CARGO_HOME??env.CARGO_HOME??path.join(os.homedir(),'.cargo');
     if(docker)for(const member of ['git','registry'])fs.mkdirSync(path.join(home,member),{recursive:true});
+    // The container builds as root. Create target first so that it stays owned by the
+    // host user, whose later cargo commands must be able to add target/debug.
+    if(docker)fs.mkdirSync(path.join(root,'target'),{recursive:true});
     const result=run(docker?process.execPath:'bash',docker?['scripts/v2-docker-cargo-cache.mjs']:['scripts/ci-build-rust-artifacts.sh'],{cwd:root,env:{...env,FARM_BUILD_PROFILE:'release',FARM_BUILD_ABI:plan.abi,
       FARM_BUILD_TARGET:targets[plan.abi],FARM_CARGO_HOME:home,FARM_BUILD_IMAGE:docker?'ghcr.io/napi-rs/napi-rs/nodejs-rust:lts-debian':'',FARM_BUILD_ZIG:'false',FARM_RELEASE_NATIVE_OWNERS:JSON.stringify(plan.missing),
       FARM_FORMAL_RESOLUTION_HASH:'',FARM_NATIVE_PROOF_MODE:'off',FARM_NATIVE_PREPARE_ONLY:'false'},stdio:'inherit',timeout:90*60*1000});

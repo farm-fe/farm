@@ -65,7 +65,8 @@ jobs:
     name: Verify current native materialization
     if: always()
     needs: [native]
-    runs-on: ${{ inputs.os }}
+    # Only reads the build result, so it must not wait for a scarce macOS runner.
+    runs-on: ubuntu-24.04
     steps:
       - name: Require successful per-product build or verified main artifact consumption
         env:
