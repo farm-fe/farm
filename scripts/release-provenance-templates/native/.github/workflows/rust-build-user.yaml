@@ -2,6 +2,9 @@ name: Build User Rust Artifacts
 on:
   workflow_call:
     inputs:
+      bind_candidate_inputs:
+        type: boolean
+        default: false
       native_owners:
         required: false
         type: string
@@ -16,6 +19,8 @@ on:
         default: all
 
     outputs:
+      candidate_native_uploads:
+        value: ${{ jobs.build.outputs.candidate_native_uploads }}
       catalog_id:
         value: ${{ jobs.build.outputs.catalog_id }}
       catalog_digest:
@@ -44,6 +49,7 @@ concurrency:
 jobs:
   build:
     outputs:
+      candidate_native_uploads: ${{ steps.candidate-native-bindings.outputs.bindings }}
       catalog_id: ${{ steps.catalog-upload.outputs.artifact-id }}
       catalog_digest: ${{ steps.catalog-upload.outputs.artifact-digest }}
       catalog_attempt: ${{ steps.catalog-origin.outputs.attempt }}
@@ -218,6 +224,7 @@ jobs:
           if-no-files-found: error
           retention-days: 14
       - name: Upload Core
+        id: candidate-native-core
         if: ${{ inputs.profile != 'release' || inputs.native_owners == '' || contains(fromJSON(inputs.native_owners), '@farmfe/core') }}
         uses: actions/upload-artifact@v4
         with:
@@ -225,6 +232,7 @@ jobs:
           path: ./packages/core/binding/farm.${{ matrix.settings.abi }}.node
           if-no-files-found: error
       - name: Upload Create Farm Rust
+        id: candidate-native-create-farm
         if: ${{ inputs.profile != 'release' || inputs.native_owners == '' || contains(fromJSON(inputs.native_owners), 'create-farm') }}
         uses: actions/upload-artifact@v4
         with:
@@ -232,6 +240,7 @@ jobs:
           path: ./packages/create-farm/create-farm.${{ matrix.settings.abi }}.node
           if-no-files-found: error
       - name: Upload Plugin React
+        id: candidate-native-plugin-react
         if: ${{ inputs.profile != 'release' || inputs.native_owners == '' || contains(fromJSON(inputs.native_owners), '@farmfe/plugin-react') }}
         uses: actions/upload-artifact@v4
         with:
@@ -239,6 +248,7 @@ jobs:
           path: rust-plugins/react/npm/${{ matrix.settings.abi }}/index.farm
           if-no-files-found: error
       - name: Upload Plugin Replace Dirname
+        id: candidate-native-plugin-replace-dirname
         if: ${{ inputs.profile != 'release' || inputs.native_owners == '' || contains(fromJSON(inputs.native_owners), '@farmfe/plugin-replace-dirname') }}
         uses: actions/upload-artifact@v4
         with:
@@ -246,6 +256,7 @@ jobs:
           path: rust-plugins/replace-dirname/npm/${{ matrix.settings.abi }}/index.farm
           if-no-files-found: error
       - name: Upload Plugin Sass
+        id: candidate-native-plugin-sass
         if: ${{ inputs.profile != 'release' || inputs.native_owners == '' || contains(fromJSON(inputs.native_owners), '@farmfe/plugin-sass') }}
         uses: actions/upload-artifact@v4
         with:
@@ -253,6 +264,7 @@ jobs:
           path: rust-plugins/sass/npm/${{ matrix.settings.abi }}/index.farm
           if-no-files-found: error
       - name: Upload Plugin Vue
+        id: candidate-native-plugin-vue
         if: ${{ inputs.profile != 'release' || inputs.native_owners == '' || contains(fromJSON(inputs.native_owners), '@farmfe/plugin-vue') }}
         uses: actions/upload-artifact@v4
         with:
@@ -260,6 +272,7 @@ jobs:
           path: rust-plugins/vue/npm/${{ matrix.settings.abi }}/index.farm
           if-no-files-found: error
       - name: Upload Plugin Vue JSX
+        id: candidate-native-plugin-vue-jsx
         if: ${{ inputs.profile != 'release' || inputs.native_owners == '' || contains(fromJSON(inputs.native_owners), '@farmfe/plugin-vue-jsx') }}
         uses: actions/upload-artifact@v4
         with:
@@ -267,6 +280,7 @@ jobs:
           path: rust-plugins/vue-jsx/npm/${{ matrix.settings.abi }}/index.farm
           if-no-files-found: error
       - name: Upload Plugin Auto Import
+        id: candidate-native-plugin-auto-import
         if: ${{ inputs.profile != 'release' || inputs.native_owners == '' || contains(fromJSON(inputs.native_owners), '@farmfe/plugin-auto-import') }}
         uses: actions/upload-artifact@v4
         with:
@@ -274,6 +288,7 @@ jobs:
           path: rust-plugins/auto-import/npm/${{ matrix.settings.abi }}/index.farm
           if-no-files-found: error
       - name: Upload Plugin Compress
+        id: candidate-native-plugin-compress
         if: ${{ inputs.profile != 'release' || inputs.native_owners == '' || contains(fromJSON(inputs.native_owners), '@farmfe/plugin-compress') }}
         uses: actions/upload-artifact@v4
         with:
@@ -281,6 +296,7 @@ jobs:
           path: rust-plugins/compress/npm/${{ matrix.settings.abi }}/index.farm
           if-no-files-found: error
       - name: Upload Plugin Dsv
+        id: candidate-native-plugin-dsv
         if: ${{ inputs.profile != 'release' || inputs.native_owners == '' || contains(fromJSON(inputs.native_owners), '@farmfe/plugin-dsv') }}
         uses: actions/upload-artifact@v4
         with:
@@ -288,6 +304,7 @@ jobs:
           path: rust-plugins/dsv/npm/${{ matrix.settings.abi }}/index.farm
           if-no-files-found: error
       - name: Upload Plugin Dts
+        id: candidate-native-plugin-dts
         if: ${{ inputs.profile != 'release' || inputs.native_owners == '' || contains(fromJSON(inputs.native_owners), '@farmfe/plugin-dts') }}
         uses: actions/upload-artifact@v4
         with:
@@ -295,6 +312,7 @@ jobs:
           path: rust-plugins/dts/npm/${{ matrix.settings.abi }}/index.farm
           if-no-files-found: error
       - name: Upload Plugin Icons
+        id: candidate-native-plugin-icons
         if: ${{ inputs.profile != 'release' || inputs.native_owners == '' || contains(fromJSON(inputs.native_owners), '@farmfe/plugin-icons') }}
         uses: actions/upload-artifact@v4
         with:
@@ -302,6 +320,7 @@ jobs:
           path: rust-plugins/icons/npm/${{ matrix.settings.abi }}/index.farm
           if-no-files-found: error
       - name: Upload Plugin Image
+        id: candidate-native-plugin-image
         if: ${{ inputs.profile != 'release' || inputs.native_owners == '' || contains(fromJSON(inputs.native_owners), '@farmfe/plugin-image') }}
         uses: actions/upload-artifact@v4
         with:
@@ -309,6 +328,7 @@ jobs:
           path: rust-plugins/image/npm/${{ matrix.settings.abi }}/index.farm
           if-no-files-found: error
       - name: Upload Plugin Mdx
+        id: candidate-native-plugin-mdx
         if: ${{ inputs.profile != 'release' || inputs.native_owners == '' || contains(fromJSON(inputs.native_owners), '@farmfe/plugin-mdx') }}
         uses: actions/upload-artifact@v4
         with:
@@ -316,6 +336,7 @@ jobs:
           path: rust-plugins/mdx/npm/${{ matrix.settings.abi }}/index.farm
           if-no-files-found: error
       - name: Upload Plugin Modular Import
+        id: candidate-native-plugin-modular-import
         if: ${{ inputs.profile != 'release' || inputs.native_owners == '' || contains(fromJSON(inputs.native_owners), '@farmfe/plugin-modular-import') }}
         uses: actions/upload-artifact@v4
         with:
@@ -323,6 +344,7 @@ jobs:
           path: rust-plugins/modular-import/npm/${{ matrix.settings.abi }}/index.farm
           if-no-files-found: error
       - name: Upload Plugin React Components
+        id: candidate-native-plugin-react-components
         if: ${{ inputs.profile != 'release' || inputs.native_owners == '' || contains(fromJSON(inputs.native_owners), '@farmfe/plugin-react-components') }}
         uses: actions/upload-artifact@v4
         with:
@@ -330,6 +352,7 @@ jobs:
           path: rust-plugins/react-components/npm/${{ matrix.settings.abi }}/index.farm
           if-no-files-found: error
       - name: Upload Plugin Strip
+        id: candidate-native-plugin-strip
         if: ${{ inputs.profile != 'release' || inputs.native_owners == '' || contains(fromJSON(inputs.native_owners), '@farmfe/plugin-strip') }}
         uses: actions/upload-artifact@v4
         with:
@@ -337,6 +360,7 @@ jobs:
           path: rust-plugins/strip/npm/${{ matrix.settings.abi }}/index.farm
           if-no-files-found: error
       - name: Upload Plugin Svgr
+        id: candidate-native-plugin-svgr
         if: ${{ inputs.profile != 'release' || inputs.native_owners == '' || contains(fromJSON(inputs.native_owners), '@farmfe/plugin-svgr') }}
         uses: actions/upload-artifact@v4
         with:
@@ -344,6 +368,7 @@ jobs:
           path: rust-plugins/svgr/npm/${{ matrix.settings.abi }}/index.farm
           if-no-files-found: error
       - name: Upload Plugin Url
+        id: candidate-native-plugin-url
         if: ${{ inputs.profile != 'release' || inputs.native_owners == '' || contains(fromJSON(inputs.native_owners), '@farmfe/plugin-url') }}
         uses: actions/upload-artifact@v4
         with:
@@ -351,6 +376,7 @@ jobs:
           path: rust-plugins/url/npm/${{ matrix.settings.abi }}/index.farm
           if-no-files-found: error
       - name: Upload Plugin Virtual
+        id: candidate-native-plugin-virtual
         if: ${{ inputs.profile != 'release' || inputs.native_owners == '' || contains(fromJSON(inputs.native_owners), '@farmfe/plugin-virtual') }}
         uses: actions/upload-artifact@v4
         with:
@@ -358,6 +384,7 @@ jobs:
           path: rust-plugins/virtual/npm/${{ matrix.settings.abi }}/index.farm
           if-no-files-found: error
       - name: Upload Plugin Wasm
+        id: candidate-native-plugin-wasm
         if: ${{ inputs.profile != 'release' || inputs.native_owners == '' || contains(fromJSON(inputs.native_owners), '@farmfe/plugin-wasm') }}
         uses: actions/upload-artifact@v4
         with:
@@ -365,6 +392,7 @@ jobs:
           path: rust-plugins/wasm/npm/${{ matrix.settings.abi }}/index.farm
           if-no-files-found: error
       - name: Upload Plugin Worker
+        id: candidate-native-plugin-worker
         if: ${{ inputs.profile != 'release' || inputs.native_owners == '' || contains(fromJSON(inputs.native_owners), '@farmfe/plugin-worker') }}
         uses: actions/upload-artifact@v4
         with:
@@ -372,6 +400,7 @@ jobs:
           path: rust-plugins/worker/npm/${{ matrix.settings.abi }}/index.farm
           if-no-files-found: error
       - name: Upload Plugin Yaml
+        id: candidate-native-plugin-yaml
         if: ${{ inputs.profile != 'release' || inputs.native_owners == '' || contains(fromJSON(inputs.native_owners), '@farmfe/plugin-yaml') }}
         uses: actions/upload-artifact@v4
         with:
@@ -379,6 +408,7 @@ jobs:
           path: rust-plugins/yaml/npm/${{ matrix.settings.abi }}/index.farm
           if-no-files-found: error
       - name: Upload Plugin TailwindCSS
+        id: candidate-native-plugin-tailwindcss
         if: ${{ inputs.profile != 'release' || inputs.native_owners == '' || contains(fromJSON(inputs.native_owners), '@farmfe/plugin-tailwindcss') }}
         uses: actions/upload-artifact@v4
         with:
@@ -386,6 +416,7 @@ jobs:
           path: rust-plugins/tailwindcss/npm/${{ matrix.settings.abi }}/index.farm
           if-no-files-found: error
       - name: Upload Plugin ssr-css
+        id: candidate-native-plugin-ssr-css
         if: ${{ (contains(fromJSON('["win32-x64-msvc","linux-x64-gnu","linux-arm64-gnu","darwin-x64","darwin-arm64"]'), matrix.settings.abi)) && (inputs.profile != 'release' || inputs.native_owners == '' || contains(fromJSON(inputs.native_owners), '@farmfe/plugin-ssr-css')) }}
         uses: actions/upload-artifact@v4
         with:
@@ -393,6 +424,7 @@ jobs:
           path: rust-plugins/ssr-css/npm/${{ matrix.settings.abi }}/index.farm
           if-no-files-found: error
       - name: Upload Plugin syntax-highlight
+        id: candidate-native-plugin-syntax-highlight
         if: ${{ (contains(fromJSON('["win32-x64-msvc","linux-x64-gnu","linux-arm64-gnu","darwin-x64","darwin-arm64"]'), matrix.settings.abi)) && (inputs.profile != 'release' || inputs.native_owners == '' || contains(fromJSON(inputs.native_owners), '@farmfe/plugin-syntax-highlight')) }}
         uses: actions/upload-artifact@v4
         with:
@@ -400,6 +432,7 @@ jobs:
           path: rust-plugins/syntax-highlight/npm/${{ matrix.settings.abi }}/index.farm
           if-no-files-found: error
       - name: Upload Plugin docs
+        id: candidate-native-plugin-docs
         if: ${{ (contains(fromJSON('["win32-x64-msvc","linux-x64-gnu","linux-arm64-gnu","darwin-x64","darwin-arm64"]'), matrix.settings.abi)) && (inputs.profile != 'release' || inputs.native_owners == '' || contains(fromJSON(inputs.native_owners), '@farmfe/plugin-docs')) }}
         uses: actions/upload-artifact@v4
         with:
@@ -407,6 +440,7 @@ jobs:
           path: rust-plugins/docs/npm/${{ matrix.settings.abi }}/index.farm
           if-no-files-found: error
       - name: Upload Plugin docs-snapshot
+        id: candidate-native-plugin-docs-snapshot
         if: ${{ (contains(fromJSON('["win32-x64-msvc","linux-x64-gnu","linux-arm64-gnu","darwin-x64","darwin-arm64"]'), matrix.settings.abi)) && (inputs.profile != 'release' || inputs.native_owners == '' || contains(fromJSON(inputs.native_owners), '@farmfe/plugin-docs-snapshot')) }}
         uses: actions/upload-artifact@v4
         with:
@@ -414,6 +448,7 @@ jobs:
           path: rust-plugins/docs-snapshot/npm/${{ matrix.settings.abi }}/index.farm
           if-no-files-found: error
       - name: Upload Plugin docs-seo
+        id: candidate-native-plugin-docs-seo
         if: ${{ (contains(fromJSON('["win32-x64-msvc","linux-x64-gnu","linux-arm64-gnu","darwin-x64","darwin-arm64"]'), matrix.settings.abi)) && (inputs.profile != 'release' || inputs.native_owners == '' || contains(fromJSON(inputs.native_owners), '@farmfe/plugin-docs-seo')) }}
         uses: actions/upload-artifact@v4
         with:
@@ -421,6 +456,7 @@ jobs:
           path: rust-plugins/docs-seo/npm/${{ matrix.settings.abi }}/index.farm
           if-no-files-found: error
       - name: Upload Plugin docs-snippets
+        id: candidate-native-plugin-docs-snippets
         if: ${{ (contains(fromJSON('["win32-x64-msvc","linux-x64-gnu","linux-arm64-gnu","darwin-x64","darwin-arm64"]'), matrix.settings.abi)) && (inputs.profile != 'release' || inputs.native_owners == '' || contains(fromJSON(inputs.native_owners), '@farmfe/plugin-docs-snippets')) }}
         uses: actions/upload-artifact@v4
         with:
@@ -431,6 +467,15 @@ jobs:
         continue-on-error: true
         with:
           python-version: '3.12'
+      - name: Bind exact native ZIP step outputs for PR validation
+        id: candidate-native-bindings
+        if: inputs.bind_candidate_inputs && inputs.profile == 'ci'
+        env:
+          FARM_BUILD_ABI: ${{ matrix.settings.abi }}
+          FARM_CANDIDATE_REQUESTED_ABI: ${{ inputs.platform }}
+          FARM_NATIVE_ACTUAL_UPLOADS: >-
+            {"core":["${{ steps.candidate-native-core.outputs.artifact-id }}","${{ steps.candidate-native-core.outputs.artifact-digest }}"],"create-farm":["${{ steps.candidate-native-create-farm.outputs.artifact-id }}","${{ steps.candidate-native-create-farm.outputs.artifact-digest }}"],"plugin-react":["${{ steps.candidate-native-plugin-react.outputs.artifact-id }}","${{ steps.candidate-native-plugin-react.outputs.artifact-digest }}"],"plugin-replace-dirname":["${{ steps.candidate-native-plugin-replace-dirname.outputs.artifact-id }}","${{ steps.candidate-native-plugin-replace-dirname.outputs.artifact-digest }}"],"plugin-sass":["${{ steps.candidate-native-plugin-sass.outputs.artifact-id }}","${{ steps.candidate-native-plugin-sass.outputs.artifact-digest }}"],"plugin-vue":["${{ steps.candidate-native-plugin-vue.outputs.artifact-id }}","${{ steps.candidate-native-plugin-vue.outputs.artifact-digest }}"],"plugin-vue-jsx":["${{ steps.candidate-native-plugin-vue-jsx.outputs.artifact-id }}","${{ steps.candidate-native-plugin-vue-jsx.outputs.artifact-digest }}"],"plugin-auto-import":["${{ steps.candidate-native-plugin-auto-import.outputs.artifact-id }}","${{ steps.candidate-native-plugin-auto-import.outputs.artifact-digest }}"],"plugin-compress":["${{ steps.candidate-native-plugin-compress.outputs.artifact-id }}","${{ steps.candidate-native-plugin-compress.outputs.artifact-digest }}"],"plugin-dsv":["${{ steps.candidate-native-plugin-dsv.outputs.artifact-id }}","${{ steps.candidate-native-plugin-dsv.outputs.artifact-digest }}"],"plugin-dts":["${{ steps.candidate-native-plugin-dts.outputs.artifact-id }}","${{ steps.candidate-native-plugin-dts.outputs.artifact-digest }}"],"plugin-icons":["${{ steps.candidate-native-plugin-icons.outputs.artifact-id }}","${{ steps.candidate-native-plugin-icons.outputs.artifact-digest }}"],"plugin-image":["${{ steps.candidate-native-plugin-image.outputs.artifact-id }}","${{ steps.candidate-native-plugin-image.outputs.artifact-digest }}"],"plugin-mdx":["${{ steps.candidate-native-plugin-mdx.outputs.artifact-id }}","${{ steps.candidate-native-plugin-mdx.outputs.artifact-digest }}"],"plugin-modular-import":["${{ steps.candidate-native-plugin-modular-import.outputs.artifact-id }}","${{ steps.candidate-native-plugin-modular-import.outputs.artifact-digest }}"],"plugin-react-components":["${{ steps.candidate-native-plugin-react-components.outputs.artifact-id }}","${{ steps.candidate-native-plugin-react-components.outputs.artifact-digest }}"],"plugin-strip":["${{ steps.candidate-native-plugin-strip.outputs.artifact-id }}","${{ steps.candidate-native-plugin-strip.outputs.artifact-digest }}"],"plugin-svgr":["${{ steps.candidate-native-plugin-svgr.outputs.artifact-id }}","${{ steps.candidate-native-plugin-svgr.outputs.artifact-digest }}"],"plugin-url":["${{ steps.candidate-native-plugin-url.outputs.artifact-id }}","${{ steps.candidate-native-plugin-url.outputs.artifact-digest }}"],"plugin-virtual":["${{ steps.candidate-native-plugin-virtual.outputs.artifact-id }}","${{ steps.candidate-native-plugin-virtual.outputs.artifact-digest }}"],"plugin-wasm":["${{ steps.candidate-native-plugin-wasm.outputs.artifact-id }}","${{ steps.candidate-native-plugin-wasm.outputs.artifact-digest }}"],"plugin-worker":["${{ steps.candidate-native-plugin-worker.outputs.artifact-id }}","${{ steps.candidate-native-plugin-worker.outputs.artifact-digest }}"],"plugin-yaml":["${{ steps.candidate-native-plugin-yaml.outputs.artifact-id }}","${{ steps.candidate-native-plugin-yaml.outputs.artifact-digest }}"],"plugin-tailwindcss":["${{ steps.candidate-native-plugin-tailwindcss.outputs.artifact-id }}","${{ steps.candidate-native-plugin-tailwindcss.outputs.artifact-digest }}"],"plugin-ssr-css":["${{ steps.candidate-native-plugin-ssr-css.outputs.artifact-id }}","${{ steps.candidate-native-plugin-ssr-css.outputs.artifact-digest }}"],"plugin-syntax-highlight":["${{ steps.candidate-native-plugin-syntax-highlight.outputs.artifact-id }}","${{ steps.candidate-native-plugin-syntax-highlight.outputs.artifact-digest }}"],"plugin-docs":["${{ steps.candidate-native-plugin-docs.outputs.artifact-id }}","${{ steps.candidate-native-plugin-docs.outputs.artifact-digest }}"],"plugin-docs-snapshot":["${{ steps.candidate-native-plugin-docs-snapshot.outputs.artifact-id }}","${{ steps.candidate-native-plugin-docs-snapshot.outputs.artifact-digest }}"],"plugin-docs-seo":["${{ steps.candidate-native-plugin-docs-seo.outputs.artifact-id }}","${{ steps.candidate-native-plugin-docs-seo.outputs.artifact-digest }}"],"plugin-docs-snippets":["${{ steps.candidate-native-plugin-docs-snippets.outputs.artifact-id }}","${{ steps.candidate-native-plugin-docs-snippets.outputs.artifact-digest }}"]}
+        run: node scripts/pr-native-upload-bindings.mjs capture
       - name: Capture exact native product bytes
         continue-on-error: ${{ inputs.profile != 'release' }}
         env:

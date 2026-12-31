@@ -2,6 +2,9 @@ name: Primary platform chain
 on:
   workflow_call:
     inputs:
+      bind_candidate_inputs:
+        type: boolean
+        default: false
       os:
         required: true
         type: string
@@ -9,6 +12,8 @@ on:
         required: true
         type: string
     outputs:
+      candidate_native_uploads:
+        value: ${{ jobs.native.outputs.candidate_native_uploads }}
       native_product_upload:
         value: ${{ jobs.native.outputs.product_upload }}
       native_shadow_artifact_id:
@@ -53,13 +58,15 @@ jobs:
     uses: ./.github/workflows/rust-build-user.yaml
     with:
       platform: ${{ inputs.abi }}
+      bind_candidate_inputs: ${{ inputs.bind_candidate_inputs }}
     secrets: inherit
 
   native-disposition:
     name: Verify current native materialization
     if: always()
     needs: [native]
-    runs-on: ${{ inputs.os }}
+    # Only reads the build result, so it must not wait for a scarce macOS runner.
+    runs-on: ubuntu-24.04
     steps:
       - name: Require successful per-product build or verified main artifact consumption
         env:

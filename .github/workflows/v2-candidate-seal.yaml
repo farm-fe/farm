@@ -1,6 +1,10 @@
 name: Test current PR candidate archives
 on:
   workflow_call:
+    inputs:
+      native_cohorts:
+        type: string
+        required: true
 permissions:
   contents: read
   actions: read
@@ -9,6 +13,8 @@ jobs:
     name: Seal complete npm and Rust candidates
     runs-on: ubuntu-24.04
     timeout-minutes: 120
+    outputs:
+      sealed_candidate_id: ${{ steps.sealed-candidate.outputs.artifact-id }}
     env:
       CARGO_BUILD_JOBS: 1
       FARM_PR_CANDIDATE_PLAN: .release-work/pr-candidate-plan.json
@@ -38,21 +44,25 @@ jobs:
           cargo +nightly-2026-04-10 fetch --locked
       - name: Inventory the actual PR checkout without preparing release versions
         run: node scripts/prepare-pr-candidate-plan.mjs
-      - uses: actions/download-artifact@v4
+      - uses: actions/setup-python@v5
         with:
-          pattern: ${{ github.sha }}-*
-          path: .native-artifacts
+          python-version: '3.12'
+      - name: Download and verify exact current-attempt native ZIPs (by producer ID only)
+        env:
+          FARM_NATIVE_COHORTS: ${{ inputs.native_cohorts }}
+          PYTHONDONTWRITEBYTECODE: '1'
+        run: |
+          node scripts/pr-native-upload-bindings.mjs expected .release-work/native-routes.json
+          python scripts/verify-pr-native-inputs.py .release-work/native-routes.json .native-artifacts .release-work/native-bindings.json .release-work/artifact-index.json
       - name: Assemble all current-run native outputs and build JS only
         env:
           FARM_PNPM_CLI: ${{ steps.pnpm-setup.outputs.dest }}/node_modules/pnpm/bin/pnpm.cjs
+          FARM_PR_NATIVE_BINDINGS: .release-work/native-bindings.json
         run: pnpm exec node scripts/prepare-v2-candidate-js.mjs .native-artifacts .release-work/native-assembly.json
-      - name: Read current-run artifact identities without downloading another run
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh api --paginate --slurp repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/artifacts?per_page=100 > .release-work/artifact-index.json
       - name: Normally pack and verify all 297 selected npm candidates
         env:
           FARM_PNPM_CLI: ${{ steps.pnpm-setup.outputs.dest }}/node_modules/pnpm/bin/pnpm.cjs
+          FARM_REQUIRE_BOUND_NATIVE: '1'
         run: pnpm exec node scripts/pack-v2-npm-candidates.mjs .release-work/native-assembly.json .release-work/artifact-index.json .release-work/npm
       - name: Fetch locked public dependencies, without compiling native products
         run: |
@@ -74,6 +84,7 @@ jobs:
           node scripts/seal-sdk-consumer.mjs .release-work/sdk/sdk-consumer.json .release-work/sdk-portable
           node scripts/compose-v2-release-seal.mjs .release-work/npm .release-work/sdk-portable release-candidate
       - uses: actions/upload-artifact@v4
+        id: sealed-candidate
         with:
           name: v2-release-seal-${{ github.sha }}
           path: release-candidate/
@@ -119,10 +130,15 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22.20.0
+      - name: Require an explicit sealed candidate artifact ID
+        env:
+          CANDIDATE_ARTIFACT_ID: ${{ needs.seal.outputs.sealed_candidate_id }}
+        run: node -e "if (!/^[1-9][0-9]*$/.test(process.env.CANDIDATE_ARTIFACT_ID || '')) process.exit(1)"
       - name: Download only the current producer sealed candidate
         uses: actions/download-artifact@v4
         with:
-          name: v2-release-seal-${{ github.sha }}
+          artifact-ids: ${{ needs.seal.outputs.sealed_candidate_id }}
+          merge-multiple: true
           path: release-candidate
       - name: Independently install exact candidates and execute only the host native ABI
         run: node scripts/verify-v2-npm-consumer.mjs release-candidate candidate-consumer-results

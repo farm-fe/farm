@@ -43,7 +43,7 @@ Supported values: `"esm"`, `"cjs"`, `"umd"`, `"iife"`, `"system"`, `"amd"`.
 Farm's compiler has three library bundle strategies, described in [`output.libraryBundleType`](/docs/config/compilation-options#output-librarybundletype):
 
 :::note
-The V2 candidate JavaScript API accepts `compilation.output.libraryBundleType` when `targetEnv` is `library`. Choose `single-bundle`, `multiple-bundle`, or `bundle-less`; omitting the field preserves the compiler's `single-bundle` default. Use matching candidate packages until the formal V2 release is published.
+The JavaScript API accepts `compilation.output.libraryBundleType` when `targetEnv` is `library`. Choose `single-bundle`, `multiple-bundle`, or `bundle-less`; omitting the field preserves the compiler's `single-bundle` default.
 :::
 
 ### `single-bundle` (default)

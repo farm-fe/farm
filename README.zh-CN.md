@@ -37,7 +37,7 @@ Farm 是 Rust native Web 构建工具。编译器及内置编译插件在 Rust �
 
 Node.js 负责配置、CLI 与开发服务器编排；需要时仍会使用 JavaScript 插件、React 渲染与应用运行时。Vite 插件适配器用于渐进迁移，而不是 Farm 架构的定义。
 
-本分支包含 v2 发布候选。源码中的版本与插件实现不代表对应包已在 registry 发布或已完成正式版验收。评估 v2 时应使用匹配且经过验证的候选；`@latest` 命令安装的是 registry 当前已发布版本。
+Farm 2 是当前的正式版本，`@latest` 安装的就是它。如果你还在使用 1.x，请参考[迁移指南](https://farmfe.org/zh/docs/migration/v1-to-v2)。
 
 ## 在线体验
 
@@ -49,13 +49,15 @@ Farm 以 Rust 原生编译器和编译扩展为基础，为开发与生产提供
 
 ## 特性
 
+<div align="center">
+  <img src="./assets/pipeline.svg" width="640" alt="脚本、样式、图片和依赖经过 Rust 编写的 Farm 编译器，输出业务、样式和第三方依赖产物" />
+</div>
+
 - **Rust native 编译**：Rust 编译器与内置插件覆盖脚本、CSS、HTML、JSON、解析及生产优化。
-- **官方 Rust 插件家族**：覆盖 React/Vue、Sass/Tailwind CSS、自动导入、SVG/图标、数据与资源、Worker/Wasm 及文档工具。功能范围和候选状态见[插件总览](website/i18n/zh/docusaurus-plugin-content-docs/current/plugins/official-plugins/overview.md)，不同插件的覆盖程度并不相同。
-- **增量工作流**：持久缓存、懒编译与热更新；效果取决于项目、配置和缓存状态。
+- **官方 Rust 插件家族**：覆盖 React/Vue、Sass/Tailwind CSS、自动导入、SVG/图标、数据与资源、Worker/Wasm 及文档工具。各插件的支持范围见[插件总览](https://farmfe.org/zh/docs/plugins/official-plugins/overview)。
+- **增量工作流**：默认开启持久缓存，开发时动态导入按需编译，热更新只重新编译受影响的部分。
 - **局部打包**：控制产物分组，开发与生产使用同一编译器基础。
 - **可扩展与渐进迁移**：支持 Rust/JavaScript 编译插件、运行时插件和 Vite 适配器。请验证项目实际使用的 hooks 与框架功能，不假设所有 Vite 插件都可直接替换。
-
-v2 包发布、各平台原生产物及正式版验收，与源码是否存在分别跟踪。
 
 ## 快速开始
 
@@ -71,10 +73,6 @@ pnpm create farm@latest
 ```
 
 查看 [Farm 文档](https://farmfe.org) 了解更多用法。
-
-## 基准测试
-
-历史基准数据与对应工作负载保留在 [performance-compare](https://github.com/farm-fe/performance-compare)。这些结果不是本次 v2 候选的实测，也不是对项目耗时的保证。评估 v2 时应固定内容、配置、硬件和缓存状态后再比较。
 
 ## 贡献
 
@@ -154,6 +152,23 @@ pnpm create farm@latest
 - [Rollup](https://github.com/rollup/rollup) 项目由 [@lukastaegert](https://github.com/lukastaegert)创建, 启发了 Farm 的插件系统的实现。
 
 - [Vite](https://github.com/vitejs/vite) 项目由 [Evan You](https://github.com/yyx990803)创建, 针对 Vite 插件生态的兼容性设计提供了启发。
+
+## 赞助作者
+
+Farm 是免费的开源项目。如果它对你有帮助，欢迎请作者 [brightwu](https://github.com/wre232114) 喝杯咖啡。通过以下收款码的赞助归 brightwu 个人所有，用于支持 Farm 的持续开发。
+
+<table>
+  <tr>
+    <th align="center">微信</th>
+    <th align="center">支付宝</th>
+  </tr>
+  <tr>
+    <td align="center"><img src="./assets/sponsor/wechat.png" height="300" alt="brightwu 的微信赞赏码" /></td>
+    <td align="center"><img src="./assets/sponsor/alipay.png" height="300" alt="brightwu 的支付宝收款码" /></td>
+  </tr>
+</table>
+
+如果想赞助 Farm 组织，请使用 [GitHub Sponsors](https://github.com/sponsors/farm-fe)。
 
 ## 作者 & 维护者
 

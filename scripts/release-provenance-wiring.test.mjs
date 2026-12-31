@@ -57,7 +57,7 @@ test('a single publisher artifact reaches the family reporter without a syntheti
 });
 
 test('same-source release callers match their exact checkout templates without revision substitution', () => {
-  for (const scope of ['frozen', 'registry', 'native', 'cargo']) {
+  for (const scope of ['frozen', 'registry', 'native', 'cargo', 'mf']) {
     const root = `scripts/release-provenance-templates/${scope}`;
     const index = JSON.parse(read(`${root}/index.json`));
     for (const name of index) {

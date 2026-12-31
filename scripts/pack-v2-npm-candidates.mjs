@@ -70,24 +70,55 @@ export function assertCandidateCheckout({ testedCommit, workflowSHA, sourceCommi
   assert.ok(testedCommit === sourceCommit || (eventName === 'pull_request' && parents.length === 2 && parents.includes(sourceCommit)),
     'Candidate checkout is not the PR head or its tested merge');
 }
-export function assertNativeAssembly(plan, assembly, artifactIndex, sourceSHA) {
+function archiveDigest(value) {
+  assert.match(value ?? '', /^(?:sha256:)?[a-f0-9]{64}$/, 'Missing verified native archive digest');
+  return value.replace(/^sha256:/, '');
+}
+
+// This branch requires the native archive itself, NOT the JSON shadow artifact.
+// The workflow caller is responsible for deriving nativeUpload from the verified
+// producer and hashing the ZIP bytes before extraction.
+function boundNativeArtifact(row, artifactIndex, sourceSHA, runId, runAttempt) {
+  const binding = row.nativeUpload;
+  assert.ok(Number.isSafeInteger(runId) && runId > 0 && Number.isSafeInteger(runAttempt) && runAttempt > 0, 'Expected run and attempt for bound native input');
+  assert.ok(binding && binding.runId === runId && binding.runAttempt === runAttempt && binding.sourceSHA === sourceSHA,
+    `Foreign or missing native upload binding: ${row.name}`);
+  assert.ok(Number.isSafeInteger(binding.artifactId) && binding.artifactId > 0);
+  const records = artifactIndex.filter(item => item.id === binding.artifactId);
+  assert.equal(records.length, 1, `Missing or ambiguous bound native upload: ${row.name}`);
+  const artifact = records[0];
+  assert.ok(!artifact.expired && artifact.name === row.artifact && artifact.workflow_run?.id === runId,
+    `Wrong native upload identity: ${row.name}`);
+  assert.equal(archiveDigest(artifact.digest), archiveDigest(binding.artifactDigest), `Native upload digest differs: ${row.name}`);
+  assert.equal(archiveDigest(binding.downloadArchiveSha256), archiveDigest(binding.artifactDigest), `Downloaded native ZIP digest differs: ${row.name}`);
+  return artifact;
+}
+
+export function assertNativeAssembly(plan, assembly, artifactIndex, sourceSHA, { runId, runAttempt, requireBound = false } = {}) {
   const required = publicationNpm(plan).payloads;
   assert.equal(assembly.sourceCommit, sourceSHA); assert.equal(assembly.count, required.length);
   assert.equal(new Set(assembly.records.map(row => row.name)).size, assembly.count);
+  const selectedArtifacts = new Map();
   for (const pkg of required) {
     const row = assembly.records.find(item => item.name === pkg.name);
     assert.ok(row && row.version === pkg.version && row.platform === pkg.platform, `Missing exact native cohort: ${pkg.name}`);
-    const artifacts = artifactIndex.filter(item => item.name === row.artifact && !item.expired);
-    assert.equal(artifacts.length, 1, `Ambiguous native artifact: ${pkg.name}`);
-    assert.ok(Number.isSafeInteger(artifacts[0].id) && artifacts[0].id > 0);
+    if (requireBound || row.nativeUpload) {
+      selectedArtifacts.set(pkg.name, boundNativeArtifact(row, artifactIndex, sourceSHA, runId, runAttempt));
+    } else {
+      const artifacts = artifactIndex.filter(item => item.name === row.artifact && !item.expired);
+      assert.equal(artifacts.length, 1, `Ambiguous native artifact: ${pkg.name}`);
+      assert.ok(Number.isSafeInteger(artifacts[0].id) && artifacts[0].id > 0);
+      selectedArtifacts.set(pkg.name, artifacts[0]);
+    }
   }
+  return selectedArtifacts;
 }
-export function packNpmCandidates({ root, plan, assembly, artifactIndex, sourceCommit, testedCommit, testedTree, runId, output, pnpm }) {
+export function packNpmCandidates({ root, plan, assembly, artifactIndex, sourceCommit, testedCommit, testedTree, runId, runAttempt, requireBound = false, output, pnpm }) {
   const selected = publicationNpm(plan);
   assert.match(sourceCommit, /^[a-f0-9]{40}$/); assert.match(testedCommit, /^[a-f0-9]{40}$/); assert.match(testedTree, /^[a-f0-9]{40}$/);
   assert.ok(Number.isSafeInteger(runId) && runId > 0);
   pnpm = resolvePnpmCli({ repositoryRoot: root, entry: pnpm });
-  assertNativeAssembly(plan, assembly, artifactIndex, testedCommit);
+  const selectedArtifacts = assertNativeAssembly(plan, assembly, artifactIndex, testedCommit, { runId, runAttempt, requireBound });
   fs.mkdirSync(output); // Preserve partial runs; never overwrite evidence.
   const receipt = { schemaVersion: 1, sourceCommit, testedCommit, testedTree, planSha256: sha256(Buffer.from(JSON.stringify(plan))), published: false, status: 'incomplete', records: [], errors: [] };
   const save = () => fs.writeFileSync(path.join(output, 'receipt.json'), JSON.stringify(receipt, null, 2));
@@ -150,8 +181,8 @@ export function packNpmCandidates({ root, plan, assembly, artifactIndex, sourceC
       manifest.files = [...new Set([...(manifest.files ?? []), manifest.main, 'LICENSE', 'THIRD_PARTY_NOTICES.md', 'licenses', 'license-components.json'])];
       fs.copyFileSync(path.join(root, row.file), path.join(stage, manifest.main));
       fs.writeFileSync(path.join(stage, 'package.json'), JSON.stringify(manifest, null, 2));
-      const artifact = artifactIndex.find(item => item.name === row.artifact && !item.expired);
-      pack(stage, pkg, { nativeSha256: row.sha256, ...(pkg.owner === 'create-farm' ? { nativeInterface: 'node-api-4' } : { abi: plan.abi ?? '0.5.4' }), producer: { kind: 'github-actions', sourceCommit: testedCommit, runId, artifactId: artifact.id } });
+      const artifact = selectedArtifacts.get(pkg.name);
+      pack(stage, pkg, { nativeSha256: row.sha256, ...(pkg.owner === 'create-farm' ? { nativeInterface: 'node-api-4' } : { abi: plan.abi ?? '0.5.4' }), producer: { kind: 'github-actions', sourceCommit: testedCommit, runId, artifactId: artifact.id, ...(row.nativeUpload ? { runAttempt: row.nativeUpload.runAttempt, artifactDigest: row.nativeUpload.artifactDigest } : {}) } });
     }
     const verified = verifyCandidateSeal(plan, receipt, output, root);
     fs.writeFileSync(path.join(output, 'verification.json'), JSON.stringify(verified, null, 2));
@@ -176,6 +207,6 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   assertCandidateCheckout({ testedCommit, workflowSHA: process.env.GITHUB_SHA, sourceCommit: event.pull_request.head.sha, eventName: process.env.GITHUB_EVENT_NAME, parents });
   const pages = JSON.parse(fs.readFileSync(artifactFile));
   const artifactIndex = Array.isArray(pages) ? pages.flatMap(page => page.artifacts) : pages.artifacts;
-  packNpmCandidates({ root, plan, assembly: JSON.parse(fs.readFileSync(assemblyFile)), artifactIndex, sourceCommit: event.pull_request.head.sha, testedCommit, testedTree, runId: Number(process.env.GITHUB_RUN_ID), output: path.resolve(destination), pnpm });
+  packNpmCandidates({ root, plan, assembly: JSON.parse(fs.readFileSync(assemblyFile)), artifactIndex, sourceCommit: event.pull_request.head.sha, testedCommit, testedTree, runId: Number(process.env.GITHUB_RUN_ID), runAttempt: Number(process.env.GITHUB_RUN_ATTEMPT), requireBound: process.env.FARM_REQUIRE_BOUND_NATIVE === '1', output: path.resolve(destination), pnpm });
   }
 }

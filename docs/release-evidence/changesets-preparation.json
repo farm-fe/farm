@@ -1,34 +1,22 @@
 {
   "schemaVersion": 1,
   "mode": "changesets",
-  "baseSHA": "eb8be2c8ce4bbf8774dc3c6877c43bf84e79bca1",
-  "sourceHeadSHA": "1683b9dc2233435487722af1a7b3513f5f49ddc7",
-  "officialPlanSha256": "d0de335acfecbb4de3a1c77e02ea44d6db0272dac33918925bf19d447dc75f70",
-  "planSha256": "00baf8befa077d3c9e479d40f73c4e7c1795821a83cfa61002c65d6c912d7518",
+  "baseSHA": "ccc9ffe8ff367c1da77bd4e8b53b2ee6530ffa29",
+  "sourceHeadSHA": "5880486f514b43c6d908957b266eaf6d40040e11",
+  "officialPlanSha256": "e44b54c0e5ab9c3824a94cc79e79ce6cde92f18ae4bd46688119ef4e2c244476",
+  "planSha256": "1b6c43c0a4ab941b42a5481e039ec3f05db93034da3ea17aedbd3cb9fb9d3122",
   "consumed": [
     {
-      "id": "css-empty-url",
-      "sha256": "479d82a9eb7a4b0763a07266b915a13049901a604a6e45139b3927cacd499dea"
+      "id": "experimental-module-federation",
+      "sha256": "e864075e0081787ff93bef95d2f71e84538aa7a9a80d7761dd5c2e6b22a3289d"
     },
     {
-      "id": "friendly-html-response",
-      "sha256": "270c803f589ff5c36565210027f0301bd5bd6584a073c78bbbe04b7e04de93ae"
+      "id": "preserve-native-singleton-selection",
+      "sha256": "0b5f51dde13848e3a5ea62b9b03b57c985a7cf3680beaefa18eeac77a995d047"
     },
     {
-      "id": "kind-walls-perform",
-      "sha256": "572ae8e4c6c31961c2ff341afab13deb5f91d551aa86eb4e04db0637625f494b"
-    },
-    {
-      "id": "module-binding-hygiene",
-      "sha256": "2dc8b624d2aa0d1527aa9c5d72c3d3dca0d473e3431a873eb1db04c74b682147"
-    },
-    {
-      "id": "proxy-object-target",
-      "sha256": "f30c69fd00cb8529402262f70e9db0581d0911268fedd07ef8a3b94ed52b0d51"
-    },
-    {
-      "id": "tree-shake-update-delete",
-      "sha256": "247c28d6cf0681f9f2b8deb2d2d8d9393dff1ebeeb149bb76e91be5065f2d616"
+      "id": "steady-vue-template",
+      "sha256": "87b96b40564fdcde6b9ebee9938b2a1d5cf538bc455e57cc65e9a8d795948602"
     }
   ]
 }

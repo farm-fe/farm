@@ -10,6 +10,8 @@ use swc_ecma_transforms_base::resolver;
 use swc_ecma_visit::{VisitMut, VisitMutWith};
 use swc_error_reporters::handler::try_with_handler;
 
+use crate::diagnostics::render_diagnostics;
+
 pub fn try_with<F>(cm: Arc<SourceMap>, globals: &Globals, op: F) -> Result<()>
 where
   F: FnOnce(),
@@ -28,12 +30,12 @@ where
 {
   GLOBALS
     .set(globals, || {
-      try_with_handler(cm, Default::default(), |handler| {
+      try_with_handler(cm.clone(), Default::default(), |handler| {
         HELPERS.set(&Helpers::new(external_helper), || HANDLER.set(handler, op));
         Ok(())
       })
     })
-    .map_err(|e| CompilationError::GenericError(e.to_string()))
+    .map_err(|e| CompilationError::GenericError(render_diagnostics(e, &cm)))
 }
 
 pub struct ResetSyntaxContextVisitMut;

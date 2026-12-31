@@ -10,7 +10,7 @@ Farm 是 Rust native Web 构建工具。编译器及内置编译插件在 Rust �
 
 Node.js 负责配置、CLI 与开发服务器编排；需要时仍会使用 JavaScript 插件、React 渲染与应用运行时。Vite 插件适配器用于渐进迁移，而不是 Farm 架构的定义。
 
-[查看官方 Rust 插件家族](/zh/docs/plugins/official-plugins/overview)。v2 实现在包发布和正式版验收完成前仍为候选。
+[查看官方 Rust 插件家族](/zh/docs/plugins/official-plugins/overview)。
 
 ## 为什么需要 Farm？
 

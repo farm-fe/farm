@@ -53,6 +53,7 @@ test('Changesets filesystem and parsing errors cannot select publication', () =>
   assert.doesNotMatch(cargo, /group: farm-stable-release/);
   assert.doesNotMatch(cargo, /CARGO_REGISTRY_TOKEN/);
   assert.match(cargo, /if: steps.release-plz.outcome == 'success'/);
+  assert.match(cargo, /CARGO_RESOLVER_INCOMPATIBLE_RUST_VERSIONS: fallback/);
   assert.match(cargo, /FARM_CARGO_PRS_CREATED: \$\{\{ steps.release-plz.outputs.prs_created \}\}/);
   assert.doesNotMatch(cargo, /outputs.pr != ''/);
   assert.match(cargo, /uses: actions\/upload-artifact@v4/);

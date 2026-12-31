@@ -32,6 +32,22 @@ independently of old npm candidate metadata. Cargo source publication remains a 
 for npm native outputs nor requires a new npm version PR when no Changesets are
 pending.
 
+## Pending Docs 2.0.0 source version
+
+A reviewed pending descriptor reconciles only the live Docs/default theme
+source versions. Historical plans, digests and official receipts stay
+unchanged. The current version-presence lane projects those versions from the
+same committed files during selection, freeze and independent verification.
+Its existing two-package bootstrap guard rejects Docs uploads and tag writes
+while incomplete and lets unrelated packages continue through their existing
+per-package gates. Release-level completion still requires the full family;
+neither a missing package nor an unconfirmed tag is recorded as successful.
+
+Legacy and full-source writers do not have that paired guard and cannot use
+the pending descriptor. Changesets signing still needs an independently
+reviewed retained baseline for the exact pair. The independent Cargo chain
+is unchanged. This mechanism does not publish the Docs pair or change tags.
+
 ## Refreshing source evidence in feature PRs
 
 After reviewing Cargo version changes, updating exact consumer pins and
@@ -83,13 +99,23 @@ PR provenance or a successful binary baseline. Under the lock, revalidate retain
 registry versions and the frozen plan; preflight every selected version for
 absence or exact matching frozen bytes before the first upload.
 
-A transaction freezes its original selected set and archives. Partial completion
-never causes it to regenerate already selected bytes from a fresh registry query.
-Retry uses the original producer attempt, source, manifest, archive hashes and
-per-package state; matching published bytes are accepted, conflicting bytes fail.
-Missing or expired frozen archives after possible publication are a blocker.
-The full-family checkpoint labels retained registry members as registry evidence,
-without inventing a source SHA or producer run for those historical bytes.
+A transaction freezes its original selected set and archives. Rerunning the
+publisher job is read-only with respect to npm: it preserves the producer identity
+but rejects uploads, because an earlier submission could still be processing.
+Manual dispatch is also verification-only.
+
+After a partial publication, keep every attempt's per-package result and check the
+exact versions on the public registry. Treat a version as eligible for a new
+release only when its exact registry lookup returns 404 and the history check
+finds no possible earlier submission. An explicit, recorded authentication
+rejection is different from a timeout or unknown outcome; fix the authorization
+first. Do not waive a history failure or retry an unresolved submission.
+
+A new trusted main push evaluates the fixed source and builds only the selected
+missing versions and their preparation dependencies. It retains existing public
+versions without re-uploading them. The full-family checkpoint labels those
+retained versions as registry evidence, without attributing them to the new
+producer.
 
 For the old #2330 squash failure, first establish that the source gate failed
 before any freeze/upload. A later main commit containing this control fix may

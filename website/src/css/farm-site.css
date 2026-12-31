@@ -12,10 +12,9 @@
 .farm-site-shell { --farm-docs-font-family: var(--ifm-font-family-base); --farm-docs-font-monospace: var(--ifm-font-family-monospace);  }
 .farm-site-navbar .farm-docs-brand { color: var(--farm-docs-text); }
 
-/* Home keeps its benchmark alongside the introduction at desktop widths. */
+/* Home keeps its illustration alongside the introduction at desktop widths. */
 .farm-site-shell--home .farm-home-hero { grid-template-columns: minmax(0, 1fr); }
 .farm-site-shell--home .farm-home-heading { font-size: 36px; line-height: 1; }
-.farm-site-shell--home .farm-home-benchmark { min-width: 0; display: flex; align-items: center; }
 .farm-site-shell--home .farm-home-star {
   color: #8f1a7f; background: linear-gradient(90deg, #8f1a7f, #c98b52, #8f1a7f);
   background-clip: text; -webkit-background-clip: text; -webkit-text-fill-color: transparent;
@@ -27,7 +26,6 @@
 }
 @media (max-width: 996px) {
   .farm-site-shell--home .farm-home-hero { padding: 24px 0; }
-  .farm-site-shell--home .farm-home-benchmark { overflow: auto; }
 }
 
 [data-theme="dark"] .farm-site-shell--home .farm-home-star { background-image: linear-gradient(90deg, #fda7df, #f4c876, #fda7df); }

@@ -133,5 +133,29 @@ class Contract(unittest.TestCase):
         self.assertEqual(self.calls, [(proof.THEME, False)])
 
 
+    def test_promoted_pair_rechecks_both_latest_tags_after_measuring(self):
+        signed = self.verify()
+        tags = []
+
+        def latest(name):
+            tags.append(name)
+            return proof.VERSION
+
+        self.assertEqual(proof.verify_promoted_pair(signed, lookup=self.lookup, latest=latest), signed)
+        self.assertEqual(tags, list(proof.ORDER) * 2)
+
+    def test_promoted_pair_fails_if_latest_changes_during_verification(self):
+        signed = self.verify()
+        tags = iter([proof.VERSION] * 3 + ["0.0.1"])
+        with self.assertRaisesRegex(ValueError, "Both Docs latest tags"):
+            proof.verify_promoted_pair(signed, lookup=self.lookup, latest=lambda name: next(tags))
+
+    def test_promoted_pair_refuses_changed_authenticated_metadata(self):
+        signed = self.verify()
+        signed["packages"][0]["metadataSha256"] = "f" * 64
+        with self.assertRaisesRegex(ValueError, "Fresh public Docs metadata"):
+            proof.verify_promoted_pair(signed, lookup=self.lookup, latest=lambda name: proof.VERSION)
+
+
 if __name__ == "__main__":
     unittest.main()

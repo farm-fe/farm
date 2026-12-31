@@ -1,18 +1,8 @@
-# Benchmarks
+# 基准测试
 
-使用 Turbopack 的基准案例（1000 个 React 组件），请参阅 https://turbo.build/pack/docs/benchmarks.
+本页原有的数据是在 Farm 2 之前测得的，现已移除。
 
-> 测试仓库：https://github.com/farm-fe/performance-compare
->
-> 测试机器：(Linux Mint 21.1 Cinnamon， 11th Gen Intel© Core™ i5-11400 @ 2.60GHz × 6， 15.5 GiB)
+想了解 Farm 的实际表现，可以在你自己的项目里和现有方案对比。每次测试时，请保持源码、配置、硬件和缓存状态一致。
 
-![xx](/img/benchmark.png)
-
-|                     | **Startup**  | **HMR (Root)**  | **HMR (Leaf)**  |
-| ------------------- | ------- | ----- | --- |
-| Webpack      | 7694ms   | 334ms | 267ms |
-| Vite         | 4625ms  | 32ms  | 27ms |
-| Turbopack   | 2444ms | 9ms | 11ms |
-| Rspack   | 406ms | 311ms | 301ms |
-| Farm    | 395ms  | 7ms  | 12ms  |
-
+- [为什么选择 Farm？](/zh/docs/why-farm)
+- [快速开始](/zh/docs/quick-start)

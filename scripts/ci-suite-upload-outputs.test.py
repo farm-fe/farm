@@ -105,10 +105,11 @@ class Contracts(unittest.TestCase):
         root=Path(__file__).parents[1]
         interface=(root/'.github/workflows/ci-primary-platform.yaml').read_text().split('    outputs:\n',1)[1].split('permissions:',1)[0]
         declared=set(re.findall(r'^      ([a-z_]+):$',interface,re.M))
-        self.assertEqual(len(declared),17)
-        self.assertIn('native_product_upload',declared)
-        self.assertIn('native_docs_upload',declared)
-        legacy = {key for key in declared if not key.startswith(('native_', 'docs_'))}
+        legacy = set(next(iter(data['outputs'].values())))
+        diagnostic = {'native_product_upload', 'native_docs_upload', 'native_shadow_artifact_id',
+                      'native_shadow_artifact_digest', 'native_shadow_run_attempt'}
+        self.assertEqual(len(legacy | diagnostic),17)
+        self.assertEqual(declared, legacy | diagnostic | {'candidate_native_uploads'})
         for row in data['outputs'].values():self.assertEqual(set(row),legacy)
         spec=importlib.util.spec_from_file_location('shadow_outputs',Path(__file__).with_name('ci-e2e-shadow-inputs.py'))
         shadow=importlib.util.module_from_spec(spec);spec.loader.exec_module(shadow)
@@ -201,7 +202,19 @@ class Contracts(unittest.TestCase):
             self.assertIn('run_attempt: ${{ steps.suite-upload-origin.outputs.attempt }}',block)
             self.assertIn('id: suite-upload\n        uses: actions/upload-artifact@v4',block)
             self.assertIn('echo "attempt=$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"',block)
+        interface=primary.split('    outputs:\n',1)[1].split('permissions:',1)[0]
+        declared=set(re.findall(r'^      ([a-z_]+):$',interface,re.M)) - {'candidate_native_uploads'}
+        self.assertEqual(len(declared),17)
         for platform in ['linux','macos','windows']:
-            self.assertEqual(caller.count('FARM_SUITE_UPLOADS_'+platform.upper()+': ${{ toJSON(needs.primary-'+platform+'.outputs) }}'),2)
+            key='FARM_SUITE_UPLOADS_'+platform.upper()
+            marker=key+': &suite-uploads-'+platform+' >-\n'
+            self.assertEqual(caller.count(marker),1)
+            self.assertEqual(caller.count(key+': *suite-uploads-'+platform),1)
+            block=caller.split(marker,1)[1].split('\n        run:',1)[0]
+            pattern=r'"([a-z_]+)":\$\{\{ toJSON\(needs\.primary-'+platform+r"\.outputs\.([a-z_]+) \|\| ''\) \}\}"
+            pairs=re.findall(pattern,block.split('\n          FARM_SUITE_UPLOADS_',1)[0])
+            self.assertEqual(len(pairs),17)
+            self.assertEqual(dict(pairs), {key:key for key in declared})
+            self.assertNotIn('toJSON(needs.primary-'+platform+'.outputs)',caller)
 
 if __name__=='__main__':unittest.main()

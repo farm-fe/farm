@@ -14,7 +14,7 @@
   "devDependencies": {
     "@farmfe/cli": "^2.0.0",
     "@farmfe/core": "^2.0.0",
-    "@vitejs/plugin-vue": "^6.0.1",
+    "@farmfe/plugin-vue": "^2.0.0",
     "@vue/tsconfig": "^0.7.0",
     "core-js": "^3.30.1"
   }

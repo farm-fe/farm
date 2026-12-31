@@ -58,6 +58,9 @@ jobs:
           # Run `release-plz release-pr` command.
           command: release-pr
         env:
+          # cargo-semver-checks resolves dependencies without Cargo.lock. Do not let it
+          # pick releases that need a newer Rust than the pinned toolchain.
+          CARGO_RESOLVER_INCOMPATIBLE_RUST_VERSIONS: fallback
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           # Public registry version preparation requires no publication credential.
       - name: Bind the exact proposal to this producer run

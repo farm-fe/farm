@@ -16,9 +16,9 @@ initModuleSystem(__farm_internal_module_system__);
 })(window["__farm_default_namespace__"].m, {
     "b5d64806": function(module, exports, farmRequire, farmDynamicRequire) {
         farmRequire._m(exports);
-        var _f_xxx = farmRequire("xxx");
+        var _f_xxx = farmRequire.w(farmRequire("xxx"));
         const conflict = 'local conflict';
-        console.log(_f_xxx.default, _f_xxx.default, _f_xxx.removeEmotion, _f_xxx.removeEmotion, conflict, _f_xxx.conflict);
+        console.log(farmRequire.f(_f_xxx), farmRequire.f(_f_xxx), _f_xxx.removeEmotion, _f_xxx.removeEmotion, conflict, _f_xxx.conflict);
     }
 });
 var __farm_ms__ = window['__farm_default_namespace__'].m;var __farm_entry__=__farm_ms__.r("b5d64806");export default __farm_entry__.__esModule && __farm_entry__.default ? __farm_entry__.default : __farm_entry__;

@@ -37,7 +37,7 @@ Farm is a Rust native web build tool. Its compiler and built-in compilation plug
 
 Node.js provides configuration, CLI and development-server orchestration. JavaScript plugins, React rendering and application runtimes remain part of the stack where needed. Vite-compatible plugin adapters provide a migration path; they are not the definition of Farm’s architecture.
 
-This branch contains the v2 release candidate. Source versions and plugin implementations do not establish registry availability or completed release acceptance. Use a matching verified candidate for v2 evaluation; `@latest` commands select the version currently published to the registry.
+Farm 2 is the current stable release, and `@latest` installs it. If you are on 1.x, follow the [migration guide](https://farmfe.org/docs/migration/v1-to-v2).
 
 ## Online experience
 
@@ -49,13 +49,15 @@ Farm puts the compiler and compilation extensions on a native Rust foundation, w
 
 ## Features
 
+<div align="center">
+  <img src="./assets/pipeline.svg" width="640" alt="Scripts, styles, images and dependencies flow through the Farm compiler, written in Rust, into app, style and vendor bundles" />
+</div>
+
 - **Rust native compilation**: a Rust compiler and built-in plugins for scripts, CSS, HTML, JSON, resolution and production optimization.
-- **Official Rust plugin families**: React/Vue, Sass/Tailwind CSS, import automation, SVG/icons, data and assets, workers/Wasm, and documentation tooling. See the [plugin overview](website/docs/plugins/official-plugins/overview.md) for source scope and candidate status. Feature coverage varies by plugin.
-- **Incremental workflows**: persistent caching, lazy compilation and hot updates; results depend on workload, configuration and cache state.
+- **Official Rust plugin families**: React/Vue, Sass/Tailwind CSS, import automation, SVG/icons, data and assets, workers/Wasm, and documentation tooling. See the [plugin overview](https://farmfe.org/docs/plugins/official-plugins/overview) for what each one covers.
+- **Incremental workflows**: persistent caching is on by default, dynamic imports are compiled lazily in development, and hot updates recompile only what a change affects.
 - **Partial bundling**: control output grouping while keeping development and production on the same compiler foundation.
 - **Extensible migration**: Rust and JavaScript compilation plugins, runtime plugins and Vite-compatible adapters. Verify the hooks and framework features your project uses instead of assuming every Vite plugin is interchangeable.
-
-V2 package publication, platform payloads and release acceptance are tracked separately from the availability of source code.
 
 ## Getting Started
 
@@ -71,10 +73,6 @@ pnpm create farm@latest
 ```
 
 Visit [Farm Documentation](https://farmfe.org) to learn more about Farm.
-
-## Benchmark
-
-Historical benchmark data and its workload are available in [performance-compare](https://github.com/farm-fe/performance-compare). These results are not measurements of this v2 candidate or guarantees for your project. Compare the same content, configuration, hardware and cache state when evaluating v2.
 
 ## Contribution
 
@@ -154,6 +152,23 @@ Thanks to projects:
 - The [Rollup](https://github.com/rollup/rollup) project created by [@lukastaegert](https://github.com/lukastaegert), which inspired Farm's plugin system implementation.
 
 - The [Vite](https://github.com/vitejs/vite) project created by [Evan You](https://github.com/yyx990803), which inspired Farm's compatibility design of ecosystem.
+
+## Sponsor the Author
+
+Farm is free and open source. If it helps you, you can buy its author, [brightwu](https://github.com/wre232114), a coffee. Contributions through these codes go to brightwu personally and support continued work on Farm.
+
+<table>
+  <tr>
+    <th align="center">WeChat</th>
+    <th align="center">Alipay</th>
+  </tr>
+  <tr>
+    <td align="center"><img src="./assets/sponsor/wechat.png" height="300" alt="WeChat tip code of brightwu" /></td>
+    <td align="center"><img src="./assets/sponsor/alipay.png" height="300" alt="Alipay payment code of brightwu" /></td>
+  </tr>
+</table>
+
+To support the Farm organization instead, use [GitHub Sponsors](https://github.com/sponsors/farm-fe).
 
 ## Author & Maintainer
 
