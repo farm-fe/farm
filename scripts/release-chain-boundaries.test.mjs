@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import test from 'node:test';
 import {validationDispatches} from './prepare-v2-release-intent.mjs';
-import {waitForVersionPrHead} from './changesets-pr-head.mjs';
+import {readPushedVersionPr, waitForVersionPrHead} from './changesets-pr-head.mjs';
 const read=file=>fs.readFileSync(new URL('../'+file,import.meta.url),'utf8');
 
 test('ordinary PR CI tests current candidates without a publication reference',()=>{
@@ -65,6 +65,29 @@ test('expected remote head with only the previous PR head visible can converge',
   const f = fixture();
   assert.equal((await waitForVersionPrHead(f.input)).head.sha, expected);
   assert.deepEqual(f.counts(), [2, 2, 1]);
+});
+
+test('version preparation waits until the PR shows the commit that was just pushed', async () => {
+  const prs = [makePR(previous), makePR(expected)];
+  let reads = 0, waits = 0;
+  const options = { expected, readPR: () => prs[Math.min(reads++, prs.length - 1)], wait: async () => { waits++; } };
+  assert.equal((await readPushedVersionPr(options)).head.sha, expected);
+  assert.deepEqual([reads, waits], [2, 1]);
+
+  reads = 1; waits = 0;
+  await readPushedVersionPr(options);
+  assert.deepEqual([reads, waits], [2, 0]);
+
+  waits = 0;
+  await assert.rejects(readPushedVersionPr({ ...options, readPR: () => makePR(previous), maxAttempts: 3 }), /does not show the pushed commit/);
+  assert.equal(waits, 2);
+
+  waits = 0;
+  await assert.rejects(readPushedVersionPr({ ...options, readPR: () => { throw new Error('REST unavailable'); } }), /REST unavailable/);
+  assert.equal(waits, 0);
+
+  const source = read('scripts/prepare-v2-release-intent.mjs');
+  assert.match(source, /const pr = await readPushedVersionPr\(\{\s*expected: git\('rev-parse', 'HEAD'\)/);
 });
 
 test('exact published seal is accepted without waiting', async () => {

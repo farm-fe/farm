@@ -1,5 +1,5 @@
 import { writeVersionReceipt } from './changesets-version-runtime.mjs';
-import { confirmVersionPrHead } from './changesets-pr-head.mjs';
+import { confirmVersionPrHead, readPushedVersionPr } from './changesets-pr-head.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -66,7 +66,10 @@ export async function refreshChangesetsVersionPr(root, number) {
   assert.match(repository, /^[\w.-]+\/[\w.-]+$/); assert.ok(Number.isSafeInteger(number) && number > 0);
   const git = (...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8', timeout: 120000 }).trim();
   const gh = (...args) => JSON.parse(execFileSync('gh', args, { cwd: root, encoding: 'utf8', timeout: 30000 }));
-  const pr = gh('api', `repos/${repository}/pulls/${number}`);
+  // The version action has just committed and pushed HEAD from this checkout.
+  const pr = await readPushedVersionPr({
+    expected: git('rev-parse', 'HEAD'), readPR: () => gh('api', `repos/${repository}/pulls/${number}`),
+  });
   assert.equal(pr.head.repo.full_name, repository); assert.equal(pr.base.repo.full_name, repository);
   assert.equal(pr.base.ref, 'main'); assert.equal(pr.head.ref, 'changeset-release/main');
   assert.equal(pr.state, 'open'); assert.match(pr.title, /^chore: release packages/);
