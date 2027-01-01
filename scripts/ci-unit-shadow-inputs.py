@@ -46,7 +46,7 @@ def resolve(transport, run, identity, *, scope="unit", cells=None, upload_output
     cells = CELLS if scope == "unit" else cells
     check(cells is not None and sorted(row[0] for row in cells) == sorted(impact.execution_cells(scope)), "Shadow producer inventory differs")
     check(run['path'] == '.github/workflows/' + workflow and run['event'] in ['pull_request','push','workflow_dispatch'], 'Unit shadow workflow differs')
-    check(run['repository']['id'] == run['head_repository']['id'] and run['repository']['full_name'] == identity['repository']
+    check(execution.own_run_origin(run, run['repository']['id']) and run['repository']['full_name'] == identity['repository']
           and str(run['id']) == identity['runId'] and run['head_sha'] == identity['headSHA'], 'Unit shadow run source differs')
     cache = {}
     context = {'resolutionStep':'resolve-producer'}

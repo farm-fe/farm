@@ -70,6 +70,16 @@ def decode_json_artifact(body, artifact, member="ledger.json"):
     return data
 
 
+def own_run_origin(run, repository_id):
+    """Origin of a run that reads its own results; a fork may head its own pull request.
+
+    Recorded baselines never use this: their consumers still reject runs from forks.
+    """
+    head = (run.get('head_repository') or {}).get('id')
+    return run['repository']['id'] == repository_id and (
+        head == repository_id or run['event'] == 'pull_request' and type(head) is int)
+
+
 def upload_binding(job, step_name, artifact, trusted_output=None):
     steps = [step for step in job.get("steps", []) if step.get("name") == step_name]
     check(len(steps) == 1 and steps[0]["status"] == "completed" and steps[0]["conclusion"] == "success", "Actual producer upload did not succeed")

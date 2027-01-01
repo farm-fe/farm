@@ -181,6 +181,17 @@ class Contracts(unittest.TestCase):
             with self.assertRaises(ValueError) as failure:module.resolve(api,run,identity)
             self.assertEqual(failure.exception.shadow_plan['runAttempt'],'1')
 
+    def test_fork_is_accepted_only_for_its_own_pull_request_run(self):
+        api,run,identity,*_=fixture()
+        run['head_repository']={'id':2}
+        _,rows,_=module.resolve(api,run,identity)
+        self.assertEqual(len(rows),len(module.CELLS))
+        for event,head in [('push',{'id':2}),('workflow_dispatch',{'id':2}),('pull_request',None)]:
+            api,run,identity,*_=fixture()
+            run.update(event=event,head_repository=head)
+            with self.subTest(event=event),self.assertRaisesRegex(ValueError,'Unit shadow run source differs'):
+                module.resolve(api,run,identity)
+
     def test_wrong_source_and_attempt_even_with_recomputed_digest_reject(self):
         for field,value in [('headSHA','e'*40),('testedSHA','e'*40),('runAttempt','2'),('cell','other')]:
             api,run,identity,jobs,items,bodies,_=fixture()
