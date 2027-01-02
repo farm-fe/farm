@@ -387,6 +387,55 @@ fn object_lit_assign() {
 }
 
 #[test]
+fn object_accessor_and_method_computed_keys() {
+  GLOBALS.set(&Globals::new(), || {
+    for prop in [
+      "get [console.log('getter key')]() { return 1; }",
+      "set [console.log('setter key')](v) {}",
+      "[console.log('method key')]() {}",
+      "async [console.log('async method key')]() {}",
+      "*[console.log('generator key')]() {}",
+    ] {
+      for code in [
+        format!("const unused = {{ {prop} }};"),
+        format!("export const unused = {{ {prop} }};"),
+        format!("({{ {prop} }});"),
+      ] {
+        let (module, comments, unresolved_mark, top_level_mark) = parse_module_comments(&code);
+        let effects = super::analyze_statement_side_effects(
+          &module.body[0],
+          unresolved_mark,
+          top_level_mark,
+          &comments,
+        );
+        assert!(effects.is_preserved(), "{code}: {effects:?}");
+      }
+    }
+
+    for prop in [
+      "get value() { return console.log('getter'); }",
+      "set value(v) { console.log('setter'); }",
+      "method() { console.log('method'); }",
+      "get ['value']() { return 1; }",
+    ] {
+      let code = format!("const unused = {{ {prop} }};");
+      let (module, comments, unresolved_mark, top_level_mark) = parse_module_comments(&code);
+      let effects = super::analyze_statement_side_effects(
+        &module.body[0],
+        unresolved_mark,
+        top_level_mark,
+        &comments,
+      );
+      assert_eq!(
+        effects,
+        super::StatementSideEffects::NoSideEffects,
+        "{code}"
+      );
+    }
+  });
+}
+
+#[test]
 fn class_definition_side_effects() {
   GLOBALS.set(&Globals::new(), || {
     let bodies = [
