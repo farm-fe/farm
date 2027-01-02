@@ -1,5 +1,17 @@
 # @farmfe/js-plugin-react-compiler
 
+## 0.0.7
+
+### Patch Changes
+
+- Updated dependencies [58ba151]
+- Updated dependencies [58ba151]
+- Updated dependencies [86d783b]
+- Updated dependencies [1902e61]
+- Updated dependencies [58ba151]
+  - @farmfe/core@2.0.3
+  - @farmfe/js-plugin-babel@0.0.7
+
 ## 0.0.6
 
 ### Patch Changes
