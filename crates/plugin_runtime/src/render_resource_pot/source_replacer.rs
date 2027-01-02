@@ -20,6 +20,10 @@ use farmfe_toolkit::{
   swc_ecma_visit::{VisitMut, VisitMutWith},
 };
 
+/// The id that `packages/runtime/src/modules/module-helper.ts` registers the helper with.
+/// It is a stable runtime ABI and differs from the module id of the helper source.
+const MODULE_HELPER_REGISTERED_ID: &str = "@farm-runtime/module-helper";
+
 /// replace all `require('./xxx')` to the actual id and transform require('./xxx'). for example:
 /// ```js
 /// // a.js is originally a commonjs module
@@ -153,8 +157,8 @@ impl SourceReplacer<'_> {
           ctxt: SyntaxContext::empty(),
         })));
 
-        if [FARM_RUNTIME_MODULE_HELPER_ID].contains(&source.as_str()) {
-          str.value = source.as_str().into();
+        if source == FARM_RUNTIME_MODULE_HELPER_ID {
+          str.value = MODULE_HELPER_REGISTERED_ID.into();
           str.span = DUMMY_SP;
           str.raw = None;
           return SourceReplaceResult::Replaced;

@@ -74,6 +74,22 @@ def product_inputs(source, abi):
     shared = [key for key, node in nodes.items() if node['kind'] == 'cargo' and node['name'] in
               ['farmfe_core', 'farmfe_toolkit', 'farmfe_toolkit_plugin_types', 'farmfe_macro_plugin']]
 
+    owned = {}
+
+    def owned_files(key):
+        # The closures of different products share most nodes, so match each node once.
+        if key not in owned:
+            node = nodes[key]
+            if node['kind'] == 'input':
+                owned[key] = [file for file in snapshot if any(
+                    file.startswith(rule) if rule.endswith('/') else file == rule for rule in node['paths'])]
+            else:
+                # Nested platform package outputs are separately version-bound.
+                owned[key] = [file for file in snapshot
+                              if (file == node['manifest'] or file.startswith(node['directory'] + '/'))
+                              and ('/npm/' not in file or '/npm/' in node['directory'])]
+        return owned[key]
+
     def closure(roots, owner_directory=None):
         seen, pending = set(), list(roots)
         while pending:
@@ -81,17 +97,7 @@ def product_inputs(source, abi):
             if key in seen: continue
             check(key in nodes, 'Missing native dependency node')
             seen.add(key); pending.extend(nodes[key]['preparationDeps'])
-        records = {}
-        for file, value in snapshot.items():
-            for key in seen:
-                node = nodes[key]
-                if node['kind'] == 'input':
-                    match = any(file.startswith(rule) if rule.endswith('/') else file == rule for rule in node['paths'])
-                else:
-                    match = file == node['manifest'] or file.startswith(node['directory'] + '/')
-                    # Nested platform package outputs are separately version-bound.
-                    if '/npm/' in file and '/npm/' not in node['directory']: match = False
-                if match: records[file] = value; break
+        records = {file: snapshot[file] for key in seen for file in owned_files(key)}
         if owner_directory:
             for file, value in snapshot.items():
                 if file.startswith(owner_directory + '/') and '/npm/' not in file:

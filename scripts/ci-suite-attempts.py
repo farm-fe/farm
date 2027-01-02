@@ -53,13 +53,18 @@ def current_upload_outputs(environment):
     return result
 
 
+def check_executing_run(env, run):
+    check(run['id'] == int(env['GITHUB_RUN_ID']) and run['run_attempt'] == int(env['GITHUB_RUN_ATTEMPT'])
+          and execution.own_run_origin(run, int(env['GITHUB_REPOSITORY_ID'])), 'Resolver executing run differs')
+
+
 def main():
     parser = argparse.ArgumentParser(); parser.add_argument('--output', required=True); args = parser.parse_args()
     env = os.environ
     check(env.get('GITHUB_ACTIONS') == 'true' and env.get('GITHUB_JOB') in ['execution-baseline', 'incremental-execution-gate', 'ts-test', 'examples-test'], 'Unexpected receipt resolver job')
     transport = execution.evidence.transport_module.GitHubReadOnly(env['GITHUB_REPOSITORY'], env['GH_TOKEN'], allow_archive=True)
     run = transport.get('/actions/runs/' + env['GITHUB_RUN_ID'] + '/attempts/' + env['GITHUB_RUN_ATTEMPT'])
-    check(run['id'] == int(env['GITHUB_RUN_ID']) and run['run_attempt'] == int(env['GITHUB_RUN_ATTEMPT']) and run['repository']['id'] == int(env['GITHUB_REPOSITORY_ID']) == run['head_repository']['id'], 'Resolver executing run differs')
+    check_executing_run(env, run)
     source = execution.evidence.source_reader(env['GITHUB_SHA'])
     # PR Actions checkout may be a merge SHA while head_sha is its head parent.
     check(source['sha'] == run['head_sha'] or run['event'] == 'pull_request' and run['head_sha'] in source['parents'], 'Resolver source differs from fixed run')
