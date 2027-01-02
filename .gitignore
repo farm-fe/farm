@@ -129,3 +129,4 @@ rust-plugins/**/npm/*/index.farm
 # Rebuildable Commerce extension fixtures and local acceptance outputs.
 /examples/commerce-lab/packages/extensions/
 /examples/commerce-lab/reports/
+.claude/settings.local.json
