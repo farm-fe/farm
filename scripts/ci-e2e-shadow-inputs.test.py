@@ -196,6 +196,12 @@ class Contracts(unittest.TestCase):
             else:jobs[2][1]['conclusion']=defect
             with self.assertRaises(ValueError):module.resolve(api,run,identity)
 
+    def test_fork_pull_request_reads_its_own_run(self):
+        api,run,identity,*_=fixture()
+        run['head_repository']={'id':2}
+        plan,rows,_=module.resolve(api,run,identity)
+        self.assertEqual(len(rows),len(module.CELLS))
+
     def test_missing_each_artifact_rejects(self):
         for index in range(len(module.CELLS) + 1):
             api,run,identity,jobs,items,*_=fixture()
@@ -209,7 +215,7 @@ class Contracts(unittest.TestCase):
             if defect=='upload':
                 jobs[1][1]['steps'][0]['conclusion']='failure'
                 jobs[2][1]['steps'][0]['conclusion']='failure'
-            elif defect=='run':run['head_repository']['id']=2
+            elif defect=='run':run.update(event='push',head_repository={'id':2})
             else:
                 artifact=list(items.values())[1];number=artifact['id']
                 with zipfile.ZipFile(io.BytesIO(bodies[number])) as archive:row=json.loads(archive.read('receipt.json'))

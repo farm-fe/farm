@@ -127,6 +127,18 @@ class Contracts(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,'producer proof differs'):
             module.execution.verify_execution_ledger(transport,run,{'id':1,'default_branch':'main'},ledger,meta,jobs[3],source,source,ledger['requiredJobs'],suite_discovery=lambda *_:discovery)
 
+    def test_fork_pull_request_resolves_only_its_own_executing_run(self):
+        def environment(run):
+            return {'GITHUB_RUN_ID':str(run['id']), 'GITHUB_RUN_ATTEMPT':str(run['run_attempt']), 'GITHUB_REPOSITORY_ID':str(run['repository']['id'])}
+        api,run,*_=fixture()
+        module.check_executing_run(environment(run),run)
+        fork={**run,'event':'pull_request','head_repository':{'id':run['repository']['id']+1}}
+        module.check_executing_run(environment(fork),fork)
+        for change in [{'event':'push'},{'event':'workflow_dispatch'},{'id':run['id']+1},{'run_attempt':run['run_attempt']+1},
+                       {'repository':{'id':run['repository']['id']+1}},{'head_repository':None}]:
+            with self.subTest(change=change),self.assertRaisesRegex(ValueError,'Resolver executing run differs'):
+                module.check_executing_run(environment(fork),{**fork,**change})
+
     def test_new_failed_skipped_or_unknown_suite_cannot_fall_back_to_old_success(self):
         for conclusion in ['failure','skipped',None]:
             transport,run,source,jobs,*_=fixture()
