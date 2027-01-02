@@ -6,6 +6,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.2.2](https://github.com/farm-fe/farm/compare/farmfe_compiler-v2.2.1...farmfe_compiler-v2.2.2) - 2027-01-02
+
+### Fixed
+
+- *(core)* load the export star helper by its registered id, and seal the pushed version PR head ([#2423](https://github.com/farm-fe/farm/pull/2423))
+- *(core)* fix CommonJS default imports, long-line errors and Windows symlinks ([#2420](https://github.com/farm-fe/farm/pull/2420))
+
 ## [2.1.0](https://github.com/farm-fe/farm/compare/farmfe_compiler-v2.0.0...farmfe_compiler-v2.1.0) - 2025-09-21
 
 ### Added
