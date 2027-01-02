@@ -1,5 +1,16 @@
 # @farmfe/js-plugin-postcss
 
+## 2.0.3
+
+### Patch Changes
+
+- Updated dependencies [58ba151]
+- Updated dependencies [58ba151]
+- Updated dependencies [86d783b]
+- Updated dependencies [1902e61]
+- Updated dependencies [58ba151]
+  - @farmfe/core@2.0.3
+
 ## 2.0.2
 
 ### Patch Changes
